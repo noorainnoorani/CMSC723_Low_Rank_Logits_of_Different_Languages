@@ -1,0 +1,11 @@
+# Single source of truth for the experiment grid (read by scripts/prepare.py and scripts/run_*.sh).
+models: [olmo2-1b, qwen3-0.6b]           # keys of lrm.model.MODELS
+untrained: olmo2-1b@stage1-step0-tokens0B
+wikipedia_langs: [en, sw, ja, zh, km, te]
+polymath_langs: [en, zh, ja, th, bn, sw, te]
+seeds: [0, 1, 2]                         # 1 and 2 are used only for the token-window replicates
+token_match_reference: en
+n: 300                                   # |H| = |F| for Wikipedia
+n_polymath: 250                          # PolyMath has 500 problems per language
+k: 50
+token_window: [12, 48]                   # tokens; matches English under the 50-200 char protocol

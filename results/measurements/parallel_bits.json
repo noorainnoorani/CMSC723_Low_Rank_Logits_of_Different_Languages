@@ -1,0 +1,86 @@
+[
+ {
+  "model": "olmo2-1b",
+  "lang": "en",
+  "bits_per_question": 221.6329222158791,
+  "n": 100
+ },
+ {
+  "model": "olmo2-1b",
+  "lang": "zh",
+  "bits_per_question": 378.5631773534028,
+  "n": 100
+ },
+ {
+  "model": "olmo2-1b",
+  "lang": "ja",
+  "bits_per_question": 456.7310627938537,
+  "n": 100
+ },
+ {
+  "model": "olmo2-1b",
+  "lang": "th",
+  "bits_per_question": 529.5271533466907,
+  "n": 100
+ },
+ {
+  "model": "olmo2-1b",
+  "lang": "bn",
+  "bits_per_question": 588.931886389912,
+  "n": 100
+ },
+ {
+  "model": "olmo2-1b",
+  "lang": "sw",
+  "bits_per_question": 704.7991828039463,
+  "n": 100
+ },
+ {
+  "model": "olmo2-1b",
+  "lang": "te",
+  "bits_per_question": 635.8663825099649,
+  "n": 100
+ },
+ {
+  "model": "qwen3-0.6b",
+  "lang": "en",
+  "bits_per_question": 191.04921945544612,
+  "n": 100
+ },
+ {
+  "model": "qwen3-0.6b",
+  "lang": "zh",
+  "bits_per_question": 243.79079492017303,
+  "n": 100
+ },
+ {
+  "model": "qwen3-0.6b",
+  "lang": "ja",
+  "bits_per_question": 306.71017202056066,
+  "n": 100
+ },
+ {
+  "model": "qwen3-0.6b",
+  "lang": "th",
+  "bits_per_question": 336.5410363291077,
+  "n": 100
+ },
+ {
+  "model": "qwen3-0.6b",
+  "lang": "bn",
+  "bits_per_question": 430.0970550364831,
+  "n": 100
+ },
+ {
+  "model": "qwen3-0.6b",
+  "lang": "sw",
+  "bits_per_question": 760.5717560721844,
+  "n": 100
+ },
+ {
+  "model": "qwen3-0.6b",
+  "lang": "te",
+  "bits_per_question": 507.58148797150454,
+  "n": 100
+ }
+]

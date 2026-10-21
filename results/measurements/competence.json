@@ -1,0 +1,98 @@
+[
+ {
+  "model": "olmo2-1b",
+  "lang": "en",
+  "nll_per_token": 3.6046503919535446,
+  "bits_per_char": 1.265381964563818,
+  "tokens_per_char": 0.2433234421364985,
+  "mean_entropy": 3.4284614713824526
+ },
+ {
+  "model": "olmo2-1b",
+  "lang": "zh",
+  "nll_per_token": 2.955258020426209,
+  "bits_per_char": 4.9913266234694955,
+  "tokens_per_char": 1.1707011544842063,
+  "mean_entropy": 2.9238949102163314
+ },
+ {
+  "model": "olmo2-1b",
+  "lang": "ja",
+  "nll_per_token": 2.9044363324148055,
+  "bits_per_char": 4.414527519193562,
+  "tokens_per_char": 1.0535322359396433,
+  "mean_entropy": 2.6374347507953644
+ },
+ {
+  "model": "olmo2-1b",
+  "lang": "sw",
+  "nll_per_token": 4.869430742472628,
+  "bits_per_char": 2.6453355075217497,
+  "tokens_per_char": 0.37655466226894796,
+  "mean_entropy": 4.5066448438167575
+ },
+ {
+  "model": "olmo2-1b",
+  "lang": "te",
+  "nll_per_token": 1.0823958678547545,
+  "bits_per_char": 2.628586654741019,
+  "tokens_per_char": 1.6833004288923685,
+  "mean_entropy": 1.0133540049195289
+ },
+ {
+  "model": "olmo2-1b",
+  "lang": "km",
+  "nll_per_token": 1.353529585209594,
+  "bits_per_char": 2.8879729895246498,
+  "tokens_per_char": 1.4789409534127844,
+  "mean_entropy": 1.2180554996430875
+ },
+ {
+  "model": "qwen3-0.6b",
+  "lang": "en",
+  "nll_per_token": 3.7856125999117194,
+  "bits_per_char": 1.4054154849427776,
+  "tokens_per_char": 0.2573321371885998,
+  "mean_entropy": 3.762223304534445
+ },
+ {
+  "model": "qwen3-0.6b",
+  "lang": "zh",
+  "nll_per_token": 3.2399793647463366,
+  "bits_per_char": 3.501493368949838,
+  "tokens_per_char": 0.7490943562311677,
+  "mean_entropy": 3.1908890134096146
+ },
+ {
+  "model": "qwen3-0.6b",
+  "lang": "ja",
+  "nll_per_token": 3.1762461535012276,
+  "bits_per_char": 3.5558820064209447,
+  "tokens_per_char": 0.7759945130315501,
+  "mean_entropy": 3.15282166065002
+ },
+ {
+  "model": "qwen3-0.6b",
+  "lang": "sw",
+  "nll_per_token": 5.337845073381948,
+  "bits_per_char": 3.00881045536042,
+  "tokens_per_char": 0.39070981928124787,
+  "mean_entropy": 5.269273192882538
+ },
+ {
+  "model": "qwen3-0.6b",
+  "lang": "te",
+  "nll_per_token": 1.1907211620527207,
+  "bits_per_char": 2.4895866234298243,
+  "tokens_per_char": 1.4492477364013887,
+  "mean_entropy": 1.216917943060398
+ },
+ {
+  "model": "qwen3-0.6b",
+  "lang": "km",
+  "nll_per_token": 1.7187332972178433,
+  "bits_per_char": 2.7971146903494564,
+  "tokens_per_char": 1.1280471289274105,
+  "mean_entropy": 1.708410394489765
+ }
+]

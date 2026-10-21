@@ -1,0 +1,98 @@
+[
+ {
+  "model": "olmo2-1b",
+  "lang": "en",
+  "types": 5136,
+  "type_token_ratio": 0.3515400410677618,
+  "distinct_future_last": 244,
+  "partial_char_type_frac": 0.001557632398753894
+ },
+ {
+  "model": "olmo2-1b",
+  "lang": "zh",
+  "types": 2750,
+  "type_token_ratio": 0.037493523845881165,
+  "distinct_future_last": 217,
+  "partial_char_type_frac": 0.14254545454545456
+ },
+ {
+  "model": "olmo2-1b",
+  "lang": "ja",
+  "types": 2136,
+  "type_token_ratio": 0.033653694658893965,
+  "distinct_future_last": 196,
+  "partial_char_type_frac": 0.1694756554307116
+ },
+ {
+  "model": "olmo2-1b",
+  "lang": "sw",
+  "types": 3002,
+  "type_token_ratio": 0.1327496241266472,
+  "distinct_future_last": 219,
+  "partial_char_type_frac": 0.0
+ },
+ {
+  "model": "olmo2-1b",
+  "lang": "km",
+  "types": 1106,
+  "type_token_ratio": 0.01228902543361593,
+  "distinct_future_last": 68,
+  "partial_char_type_frac": 0.07414104882459313
+ },
+ {
+  "model": "olmo2-1b",
+  "lang": "te",
+  "types": 492,
+  "type_token_ratio": 0.00501003024347525,
+  "distinct_future_last": 57,
+  "partial_char_type_frac": 0.12601626016260162
+ },
+ {
+  "model": "qwen3-0.6b",
+  "lang": "en",
+  "types": 5020,
+  "type_token_ratio": 0.32618583495776476,
+  "distinct_future_last": 239,
+  "partial_char_type_frac": 0.0007968127490039841
+ },
+ {
+  "model": "qwen3-0.6b",
+  "lang": "zh",
+  "types": 8118,
+  "type_token_ratio": 0.1744718347697135,
+  "distinct_future_last": 253,
+  "partial_char_type_frac": 0.03387533875338753
+ },
+ {
+  "model": "qwen3-0.6b",
+  "lang": "ja",
+  "types": 4706,
+  "type_token_ratio": 0.10152963258613622,
+  "distinct_future_last": 228,
+  "partial_char_type_frac": 0.06629834254143646
+ },
+ {
+  "model": "qwen3-0.6b",
+  "lang": "sw",
+  "types": 2867,
+  "type_token_ratio": 0.12253184032823318,
+  "distinct_future_last": 218,
+  "partial_char_type_frac": 0.0
+ },
+ {
+  "model": "qwen3-0.6b",
+  "lang": "km",
+  "types": 1081,
+  "type_token_ratio": 0.015769511305616338,
+  "distinct_future_last": 95,
+  "partial_char_type_frac": 0.06382978723404255
+ },
+ {
+  "model": "qwen3-0.6b",
+  "lang": "te",
+  "types": 391,
+  "type_token_ratio": 0.004621749408983452,
+  "distinct_future_last": 64,
+  "partial_char_type_frac": 0.15089514066496162
+ }
+]

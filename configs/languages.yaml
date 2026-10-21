@@ -1,0 +1,12 @@
+# Resource proxies per language.
+# wiki_articles: rows in wikimedia/wikipedia 20231101.<lang> (Hugging Face dataset info).
+# cc_share_pct: share of HTML pages by CLD2 primary language in Common Crawl CC-MAIN-2026-39
+#   (https://commoncrawl.github.io/cc-crawl-statistics/plots/languages).
+en: {name: English,  wiki_articles: 6407814, cc_share_pct: 41.8620}
+zh: {name: Chinese,  wiki_articles: 1384748, cc_share_pct: 4.2255}
+ja: {name: Japanese, wiki_articles: 1389467, cc_share_pct: 5.1668}
+sw: {name: Swahili,  wiki_articles: 78587,   cc_share_pct: 0.0109}
+te: {name: Telugu,   wiki_articles: 87854,   cc_share_pct: 0.0191}
+km: {name: Khmer,    wiki_articles: 11994,   cc_share_pct: 0.0107}
+bn: {name: Bengali,  wiki_articles: 143069,  cc_share_pct: 0.1100}
+th: {name: Thai,     wiki_articles: 159719,  cc_share_pct: 0.3577}

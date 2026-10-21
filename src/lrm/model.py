@@ -1,0 +1,66 @@
+"""Model loading and last-position mean-centered logit extraction (decoder-only attention models)."""
+import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+MODELS = {
+    "olmo2-1b": "allenai/OLMo-2-0425-1B",
+    "qwen3-0.6b": "Qwen/Qwen3-0.6B-Base",
+}
+
+
+class LM:
+    def __init__(self, name, device="cuda", dtype=torch.float32):
+        # "name@revision" selects a checkpoint branch, e.g. "olmo2-1b@stage1-step0-tokens0B".
+        base_name, _, revision = name.partition("@")
+        path = MODELS.get(base_name, base_name)
+        self.name = name
+        self.device = device
+        self.tok = AutoTokenizer.from_pretrained(path)
+        self.model = AutoModelForCausalLM.from_pretrained(path, dtype=dtype, revision=revision or None).to(device).eval()
+        if "mamba" in self.model.config.model_type:
+            raise NotImplementedError("state-space models need a different prefix-sharing path")
+        self.base = getattr(self.model, self.model.base_model_prefix)
+        self.head = self.model.get_output_embeddings()
+        # Some tokenizers (e.g. Qwen) have no BOS; fall back to EOS as a document separator.
+        sep = self.tok.bos_token_id if self.tok.bos_token_id is not None else self.tok.eos_token_id
+        self.prefix = [sep] if sep is not None else []
+        self.pad_id = self.tok.pad_token_id if self.tok.pad_token_id is not None else (self.tok.eos_token_id or 0)
+        self.vocab_size = len(self.tok)
+
+    def encode(self, text):
+        return self.tok(text, add_special_tokens=False)["input_ids"]
+
+    def _pad(self, seqs):
+        """Right-pad token lists; returns ids, attention mask and lengths on the model device."""
+        lens = torch.tensor([len(s) for s in seqs], device=self.device)
+        ids = torch.full((len(seqs), int(lens.max())), self.pad_id, dtype=torch.long)
+        mask = torch.zeros_like(ids)
+        for i, s in enumerate(seqs):
+            ids[i, :len(s)] = torch.tensor(s)
+            mask[i, :len(s)] = 1
+        return ids.to(self.device), mask.to(self.device), lens
+
+    def _center(self, h_last):
+        """Mean-centered logits L[z|y] = logits - mean(logits) (log-softmax only shifts by a constant)."""
+        logits = self.head(h_last.to(self.head.weight.dtype)).float()
+        # Drop padded (untrained) vocabulary rows so the mean runs over the real token set Sigma.
+        logits = logits[:, :self.vocab_size]
+        return logits - logits.mean(dim=-1, keepdim=True)
+
+    @torch.no_grad()
+    def centered_logits(self, seqs):
+        """Mean-centered next-token logits after each sequence. Returns float32 [batch, |Sigma|]."""
+        ids, mask, lens = self._pad(seqs)
+        h = self.base(input_ids=ids, attention_mask=mask).last_hidden_state
+        return self._center(h[torch.arange(len(seqs), device=self.device), lens - 1])
+
+    @torch.no_grad()
+    def centered_logits_shared_prefix(self, prefix, conts):
+        """centered_logits([prefix + c for c in conts]), encoding the shared prefix only once:
+        its KV cache is replicated across the batch of continuations."""
+        cache = self.base(input_ids=torch.tensor([prefix], device=self.device), use_cache=True).past_key_values
+        cache.batch_repeat_interleave(len(conts))
+        ids, mask, lens = self._pad(conts)
+        full_mask = torch.cat([torch.ones((len(conts), len(prefix)), dtype=mask.dtype, device=self.device), mask], 1)
+        h = self.base(input_ids=ids, attention_mask=full_mask, past_key_values=cache, use_cache=True).last_hidden_state
+        return self._center(h[torch.arange(len(conts), device=self.device), lens - 1])

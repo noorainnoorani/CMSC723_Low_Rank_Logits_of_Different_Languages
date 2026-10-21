@@ -1,0 +1,147 @@
+# Low-Rank Logits Across Languages
+
+CMSC 723 project. Does the low-rank structure of LLM logit matrices (Golowich, Liu & Shetty, 2025,
+[arXiv:2510.24966](https://arxiv.org/abs/2510.24966)) differ between languages, and is it stronger
+for low-resource languages?
+
+**Pilot results:** [report/REPORT.md](report/REPORT.md) ([PDF](report/REPORT.pdf)). Main findings:
+
+- **The proposal's character-length protocol makes the hypothesis look true.** α ranks languages
+  by resource level, but the ranking is mostly explained by token count per sample.
+- **English remains the least low-rank language once lengths are matched.** This is clear for
+  OLMo-2 and weak for Qwen3.
+- **Telugu and Khmer look low-rank even in an untrained model.** This is a tokenizer-coverage
+  effect, not a training effect.
+
+## Quick tutorial
+
+**On Google Colab:** open [`colab.ipynb`](colab.ipynb) via
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/noorainnoorani/CMSC723_Low_Rank_Logits_of_Different_Languages/blob/main/colab.ipynb).
+Colab asks to authorize GitHub because the repository is private. The notebook clones the repository,
+installs it, redraws the report figures, and walks through one matrix step by step. The steps below
+are the same workflow on your own machine.
+
+
+You need [uv](https://docs.astral.sh/uv/) and an NVIDIA GPU with about 10 GB of free memory. With
+less memory, add `--chunk-tokens 2000` to `build_matrix.py`.
+
+**1. Install.**
+
+```bash
+uv sync
+```
+
+**2. Download the models and cache the text.** This puts about 100 MB in `data/` and about 7 GB in
+the Hugging Face cache.
+
+```bash
+uv run python scripts/prepare.py
+```
+
+**3. Build one extended logit matrix.** OLMo-2 1B on Swahili Wikipedia with 300 histories, 300
+futures and the top 50 tokens per future takes about 9 minutes on an RTX 5070.
+
+```bash
+uv run python scripts/build_matrix.py --model olmo2-1b --lang sw
+```
+
+This writes `results/matrices/wikipedia_olmo2-1b_sw_chars50-200_H300_F300_k50_s0.{npy,json}`.
+
+**4. Measure its singular-value decay.**
+
+```python
+import numpy as np
+from lrm.analysis import fit_power_law, normalized_sv
+
+M = np.load("results/matrices/wikipedia_olmo2-1b_sw_chars50-200_H300_F300_k50_s0.npy")  # 300 x 15000
+alpha, _, _ = fit_power_law(normalized_sv(M))  # sigma_i ~ i^-alpha; larger alpha = closer to low rank
+print(f"alpha = {alpha:.3f}")                  # 0.549
+```
+
+**5. Reproduce everything.** Finished runs are skipped, so every step can be re-run safely.
+
+```bash
+uv run python scripts/run_matrices.py   # all matrices: ~12 GPU-hours (or pick stages: ... paper polymath)
+scripts/run_measurements.sh             # hidden-state geometry, competence, tokenizer coverage (CPU)
+scripts/make_report.sh                  # tables, figures and report/REPORT.pdf (CPU)
+```
+
+The experiment grid (models, languages, n, k, seeds) lives in `configs/experiments.yaml`.
+
+## What is computed
+
+For a model `M`, histories `H` and futures `F`, the matrix has one row per history and one column
+per (future `f`, token `z`). Here `z` ranges over the `k` most likely next tokens after `f` alone.
+The entries are mean-centered logits:
+
+```
+L[z | h∘f] = log P(z | h∘f) − mean_{z' in vocab} log P(z' | h∘f)
+```
+
+Histories and futures follow the paper (App. A.1.1). A random 200-character window is split at
+`l ~ U[50, 200]`. The prefix becomes a history and the suffix becomes a future, and both come from
+different articles. α is fitted exactly as in the paper.
+
+The length protocols used in the report:
+
+| protocol | lengths | flag |
+|---|---|---|
+| char (paper) | 50–200 characters in every language | default |
+| token window | 12–48 tokens of the model's tokenizer | `--units tokens --l-min 12 --l-max 48` |
+| char, token-matched | character range rescaled so mean tokens match English | `--match-tokens-to en` |
+| PolyMath (parallel) | the same questions in every language, cut at the same relative position | `--source polymath` |
+| untrained | any of the above with OLMo-2 at step 0 | `--model olmo2-1b@stage1-step0-tokens0B` |
+
+## Notes
+
+- All matrices are computed in fp32. A later check (report S1) shows bf16 gives the same α about
+  2.6× faster, so use `--dtype bfloat16` to scale up.
+- Only the two non-gated models were run. Llama 3.2 and Gemma 3 need a Hugging Face login, and the
+  7–8B models do not fit in 12 GB in fp32. Mamba is not supported because the KV-cache sharing in
+  `model.py` assumes attention.
+- Tested with Python 3.12, PyTorch 2.11 (CUDA 12.8) and transformers 5.19.
+
+## Repository layout
+
+```
+README.md                overview and tutorial
+colab.ipynb              the whole workflow as a notebook (Colab or local)
+proposal.pdf             the project proposal
+report/
+  REPORT.md, REPORT.pdf  pilot report: results, issues with the proposal, supplementary, PDCA log
+  figures/main/          main-text figures (α by protocol, α vs. competence, hidden vs. logit rank)
+  figures/supp/          design-decision figures (precision, n, k, length control)
+configs/
+  experiments.yaml       the experiment grid: models, languages, n, k, seeds, token window
+  languages.yaml         per-language resource proxies (Wikipedia size, Common Crawl share)
+src/lrm/                 library
+  config.py              paths and the loaded experiment grid
+  experiments.py         build one run; the experiment grid as named stages
+  data.py                sampling of histories/futures (Wikipedia, PolyMath); reads the data/ cache
+  model.py               model loading, mean-centered logits, KV-cache sharing across futures
+  matrix.py              extended logit matrix construction
+  analysis.py            singular values, power-law fit, effective rank, low-rank KL, subsampling
+  runs.py                run naming, protocol labels, token-matched length ranges
+  figures.py             main report figures, drawn from the committed tables
+  style.py               shared figure colors and style
+scripts/
+  prepare.py             download models; cache the Wikipedia and PolyMath text into data/
+  build_matrix.py        build one matrix (CLI for lrm.experiments.build)
+  run_matrices.py        all matrices, by stage; finished runs are skipped
+  run_measurements.sh    auxiliary measurements (CPU is enough)
+  make_report.sh         regenerate tables, figures and the report PDF
+  measure/               hidden-state geometry, model competence, tokenizer coverage, precision check
+  report/                tables, figures and PDF build
+results/
+  matrices/              one <tag>.json per run: settings, token counts, top-k columns
+  tables/                summary.csv, report_table.csv, subsample.csv, correlations.csv
+  measurements/          hidden_geometry*.json, competence.json, parallel_bits.json, token_diversity.json
+  precision/             precision.json
+  figures/               per-protocol spectra, KL curves, α vs. resource level
+```
+
+Run tags encode every setting that distinguishes runs, for example
+`wikipedia_olmo2-1b_te_chars7-29_H300_F300_k50_s0` (model, language, length protocol, sizes, seed).
+
+`data/`, `logs/` and every `*.npy` file (the raw matrices, about 1.2 GB) are gitignored. They can be
+rebuilt with `prepare.py` and `run_matrices.py`.

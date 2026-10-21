@@ -1,0 +1,62 @@
+[
+ {
+  "model": "olmo2-1b@stage1-step0-tokens0B",
+  "lang": "en",
+  "n_tokens": 8925,
+  "mean_cos": 0.2624983904961247,
+  "pr_tokens": 311.7262903238171,
+  "eff_rank_tokens": 1645.8674428735542,
+  "pr_last": 203.8908113275179,
+  "eff_rank_last": 284.73953562966966
+ },
+ {
+  "model": "olmo2-1b@stage1-step0-tokens0B",
+  "lang": "zh",
+  "n_tokens": 20000,
+  "mean_cos": 0.1628944752303901,
+  "pr_tokens": 214.624834035846,
+  "eff_rank_tokens": 1611.3257575933162,
+  "pr_last": 195.21727038995976,
+  "eff_rank_last": 283.33982175487256
+ },
+ {
+  "model": "olmo2-1b@stage1-step0-tokens0B",
+  "lang": "ja",
+  "n_tokens": 20000,
+  "mean_cos": 0.17284633517515943,
+  "pr_tokens": 226.63831855228494,
+  "eff_rank_tokens": 1618.6285110356887,
+  "pr_last": 191.97004160221263,
+  "eff_rank_last": 282.89932243350563
+ },
+ {
+  "model": "olmo2-1b@stage1-step0-tokens0B",
+  "lang": "sw",
+  "n_tokens": 13879,
+  "mean_cos": 0.2370504154104892,
+  "pr_tokens": 311.435910302336,
+  "eff_rank_tokens": 1669.3032605748904,
+  "pr_last": 196.27536484397456,
+  "eff_rank_last": 283.71726166124864
+ },
+ {
+  "model": "olmo2-1b@stage1-step0-tokens0B",
+  "lang": "te",
+  "n_tokens": 20000,
+  "mean_cos": 0.5661514964444622,
+  "pr_tokens": 45.93650174871262,
+  "eff_rank_tokens": 1306.6369567879065,
+  "pr_last": 56.72919790953697,
+  "eff_rank_last": 236.5864670523493
+ },
+ {
+  "model": "olmo2-1b@stage1-step0-tokens0B",
+  "lang": "km",
+  "n_tokens": 20000,
+  "mean_cos": 0.4418331363904563,
+  "pr_tokens": 58.03063862898854,
+  "eff_rank_tokens": 1396.4218440390548,
+  "pr_last": 69.8303417414375,
+  "eff_rank_last": 252.28625833365038
+ }
+]
