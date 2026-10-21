@@ -68,6 +68,19 @@ scripts/make_report.sh                  # tables, figures and report/REPORT.pdf 
 
 The experiment grid (models, languages, n, k, seeds) lives in `configs/experiments.yaml`.
 
+**Optional: UMD Math HPC.** If you have an account, `scripts/sync_hpc.sh` syncs the repository with
+`/export/$USER/CMSC723` on the three GPU nodes. It uses unison and needs unison ≥ 2.52 on both sides.
+
+```bash
+scripts/sync_hpc.sh push all     # first copy (rsync)
+scripts/sync_hpc.sh sync node-a  # two-way sync; runs built on the node come back
+scripts/sync_hpc.sh sync all     # changes from any node reach every node (two passes)
+```
+
+The script asks for your HPC user name once, or reads it from `MATHHPC_USER`. It uses your SSH keys
+if they work; otherwise it asks for the password once and keeps it in memory only. `.git`, `.venv`
+and `logs/` are not synced.
+
 ## What is computed
 
 For a model `M`, histories `H` and futures `F`, the matrix has one row per history and one column
@@ -129,6 +142,7 @@ scripts/
   build_matrix.py        build one matrix (CLI for lrm.experiments.build)
   run_matrices.py        all matrices, by stage; finished runs are skipped
   run_measurements.sh    auxiliary measurements (CPU is enough)
+  sync_hpc.sh            optional two-way sync with the UMD Math HPC GPU nodes
   make_report.sh         regenerate tables, figures and the report PDF
   measure/               hidden-state geometry, model competence, tokenizer coverage, precision check
   report/                tables, figures and PDF build
