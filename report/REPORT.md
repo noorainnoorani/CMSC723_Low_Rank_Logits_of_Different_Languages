@@ -1,264 +1,388 @@
 ---
-title: "Does the Dimensionality of LLM Output Behavior Differ Across Languages? — Pilot Report"
-date: "2026-10-08"
+title: "Does the Dimensionality of LLM Output Behavior Differ Across Languages?"
+subtitle: "Completed experiment grid: 168 matrices, including n = 2000 and 7–8B models"
+date: "2026-10-24"
 ---
 
 # Summary
 
-We built the extended logit matrices of Golowich et al. (2025) for two small open models
-(OLMo-2 1B, Qwen3-0.6B-Base) in six to seven languages, then fit the power-law exponent α of their
-singular values. Larger α means faster decay, i.e. a more nearly low-rank matrix. The proposal
-hypothesised that lower-resource languages give more low-rank logit matrices.
+We completed all **168 matrices** in the configured experiment grid: four trained models,
+one untrained OLMo checkpoint, six Wikipedia languages, and seven parallel PolyMath languages.
+The project extends the logit-matrix construction of
+[Golowich, Liu and Shetty (2025)](https://arxiv.org/abs/2510.24966).
+The question is whether lower-resource languages have more nearly low-rank output behavior.
+Our main spectral statistic is the fitted singular-value decay exponent α; a larger α denotes
+faster decay. It is a descriptive statistic, not an intrinsic dimension estimate on its own.
 
-**Outcome: the hypothesis is partly supported, but not in the form the proposal stated.**
+The completed results revise the pilot interpretation:
 
-1. **The proposal's protocol makes the hypothesis look true for the wrong reason.** With lengths
-   controlled in *characters*, as the proposal and the paper do, OLMo's α rises from 0.46 (en) to
-   0.68 (te). The ordering follows the mean token count per history almost exactly. When token counts
-   are equalised, the spread among non-English languages shrinks from 0.13 to 0.03 (OLMo, token
-   window).
-2. **One effect survives every control, clearly in OLMo and weakly in Qwen: English has the lowest
-   α.**
-   - **OLMo:** English is below every other language under every protocol and on both corpora. The
-     gap to the nearest language is 0.03 (PolyMath) to 0.11 (token window, stable across three seeds).
-     Subsampling and seed SDs are 0.004 to 0.02.
-   - **Qwen3:** English is below the non-English *mean* everywhere (by 0.03 to 0.06), but is tied with
-     sw (char protocol) and th (PolyMath).
-   - **Origin:** the effect is learned. An untrained OLMo has nearly the same α (about 0.22) for en,
-     zh, ja and sw.
-3. **The high α of Telugu and Khmer is mostly an input artefact, not a training artefact.** It is
-   already present in the untrained model (te 0.53, km 0.50 vs. 0.22 for the other languages). It
-   tracks how badly the tokenizer covers the script: te uses 492 token types vs. 5,136 for English.
-4. **Language "resource level" must be model-specific.** A Common Crawl share is the wrong
-   covariate for an English-centric model like OLMo. We replaced it with a direct measure: bits needed
-   to encode the same parallel PolyMath question. On content-matched PolyMath matrices, α tracks it for
-   OLMo (Spearman ρ = 0.75, p = 0.05, 7 languages) but not for the multilingual Qwen3 (ρ = 0.32,
-   p = 0.48).
-5. **The link to hidden-state geometry holds for OLMo only.** On the same samples, the effective
-   rank of the logit matrix and that of final-layer hidden states order the languages similarly for
-   OLMo (ρ = 0.83, p = 0.04). They do not for Qwen3 (ρ = 0.26, p = 0.62). The hidden states alone show
-   the same two components as α: the te/km deficit is present at initialisation, and the
-   English-vs-rest deficit appears with training.
+1. **The English gap survives at larger n, but becomes smaller.** At n=2000 under the token-window
+   protocol, English has the smallest raw α in all four trained models. The gap to the next
+   language is 0.061 for OLMo-2 1B, 0.051 for OLMo-2 7B, 0.013 for Qwen3-0.6B, and 0.025 for
+   Qwen3-8B. These are point-estimate differences, without new subsampling SDs at n=2000.
+2. **The large te/km exponent is not evidence that training scarcity alone caused it.** Both
+   languages already have large α in the untrained OLMo checkpoint, at n=2000 and under both
+   character and token controls. This is consistent with tokenizer/input structure contributing
+   to the effect; the experiment does not identify a tokenizer-only causal effect.
+3. **There is no general monotone resource-to-rank law in this grid.** Raw α, centered α, effective
+   rank, and restricted KL give different orderings. A nominal resource correlation for Qwen3-8B
+   is exploratory. Larger models generally have slower decay and higher centered effective rank,
+   but this is a comparison of trained checkpoints, not a controlled parameter-count intervention.
 
-Everything below is at n = 300 histories × 300 futures (k = 50), far below the paper's n = 10⁴. All
-numbers are pilot-scale.
+The earlier n=300 pilot remains useful for seed variation and auxiliary measurements. It is no
+longer the sole basis for the main conclusions.
 
-# Setup
+# Setup and analysis
 
-| | |
+## Completed grid
+
+| component | coverage |
 |---|---|
-| Models | OLMo-2 1B (`allenai/OLMo-2-0425-1B`, plus its step-0 checkpoint), Qwen3-0.6B-Base |
-| Data | Wikipedia 20231101 (en, zh, ja, sw, te, km); PolyMath (en, zh, ja, th, bn, sw, te; parallel) |
-| Matrix | 300 histories × (300 futures · top-50 tokens); PolyMath 250 × 250·50 |
-| Sampling | paper App. A.1.1: a random 200-char window split at l ~ U[50, 200]; history = prefix, future = suffix |
-| Exponent | weighted LS of log σᵢ on log(i/n), log((n−i)/n), weights 1/i, σ₁ excluded (as in the paper) |
-| Hardware | one RTX 5070 (12 GB), fp32, about 12 GPU-hours in total |
+| Trained checkpoints | `allenai/OLMo-2-0425-1B`, `allenai/OLMo-2-1124-7B`, `Qwen/Qwen3-0.6B-Base`, `Qwen/Qwen3-8B-Base` |
+| Untrained checkpoint | OLMo-2 1B at `stage1-step0-tokens0B` |
+| Wikipedia | 20231101 snapshot; en, zh, ja, sw, km, te |
+| PolyMath | en, zh, ja, th, bn, sw, te; shared problem IDs and relative split positions |
+| k | 50 selected next tokens per future |
+| Seed replication | three seeds for OLMo-2 1B token-window runs at n=300; otherwise seed 0 |
 
-Length protocols compared (Wikipedia):
+| histories = futures | matrix shape | number of matrices | forward-pass precision |
+|---|---|---|---|
+| 250, PolyMath | 250 × 12,500 | 28 | 14 fp32, 14 bf16 |
+| 300, Wikipedia | 300 × 15,000 | 82 | 58 fp32, 24 bf16 |
+| 2000, Wikipedia | 2000 × 100,000 | 58 | bf16 |
+| **Total** | | **168** | **72 fp32, 96 bf16** |
 
-- **char (paper)**: 50 to 200 characters for every language. This is what the proposal specified.
-- **token window**: a window of 12 to 48 tokens of each model's own tokenizer, split anywhere.
-- **char, token-matched**: the character range is rescaled per language so that the mean history
-  length in tokens equals English's. Splits stay on character boundaries.
-- **untrained**: the same samples fed to OLMo-2 1B at step 0.
+The 7–8B models have character and token protocols at n=300, and token-window runs at n=2000.
+The small models additionally have character and token-matched runs at n=2000. The untrained
+baseline covers the character and token-window protocols at both sizes. All stored matrices are
+float32 arrays; SVD and spectral fitting use float64, independently of forward-pass precision.
+
+## What is measured
+
+For each history h and future f, we store the next-token logit after their concatenation, minus
+its vocabulary mean. Columns retain the top 50 tokens selected from f alone, independently of h.
+The resulting matrix has n histories and 50n columns. Singular values are divided by the square
+root of the number of entries. We fit log singular values using an intercept, log(i/n), and
+log((n−i)/n), excluding the first and last singular values, with weighted squared error 1/i.
+The negative coefficient on log(i/n) is α. A second calculation subtracts each column's history
+mean before SVD and is labeled **centered** throughout.
+
+We also report entropy-based effective rank, the ranks needed for 90% and 99% centered spectral
+energy, and KL after a best rank-r **Frobenius** approximation. The latter KL is computed after
+softmax over the 50 retained tokens for each future; it is in nats and is **not** full-vocabulary
+KL or a KL-optimal low-rank fit. Each summary also contains leading submatrix fits with 2, 4,
+and 8 times fewer entries.
+
+Length controls are:
+
+- **char (paper):** a random 200-character window split at a sampled 50–200-character position,
+  with boundary snapping where applicable; empty futures are discarded.
+- **token window:** the analogous 12–48-token window using each model's tokenizer; token boundaries
+  need not coincide with character boundaries.
+- **char, token-matched:** rescale the character range using the English token-per-character
+  reference, retaining character-aligned splits. This targets comparable *mean* token length,
+  not identical sample lengths or contents.
+- **PolyMath:** shared problems and split fractions across languages, with disjoint histories and
+  futures. This controls content better than independent Wikipedia samples.
+
+English's token-matched reference is the existing English character matrix. We reuse it for
+presentation, giving 172 report-table rows from 168 actual matrices; those four reused rows are
+marked explicitly and are not independent observations.
 
 # Results
 
-![α by language under each protocol. Error bars: SD over 20 random half-size submatrices.](figures/main/fig1_alpha_by_protocol.png)
+## 1. Length controls at n=2000
 
-**α (Wikipedia, seed 0)**
+![Raw α under the length protocols for the small models, n=2000, seed 0. These are point estimates; n=300 subsampling SDs are not reused.](figures/main/fig1_alpha_by_protocol.png)
+
 
 | model | protocol | en | zh | ja | sw | km | te |
-|---|---|---|---|---|---|---|---|
-| OLMo-2 1B | char (paper) | **0.462** | 0.575 | 0.543 | 0.549 | 0.642 | 0.680 |
-| | token window | **0.459** | 0.585 | 0.574 | 0.564 | 0.595 | 0.580 |
-| | char, token-matched | **0.462** | 0.580 | 0.576 | 0.580 | 0.668 | 0.654 |
-| | char · untrained | 0.218 | 0.240 | 0.236 | 0.228 | 0.501 | 0.528 |
-| | token window · untrained | 0.244 | 0.178 | 0.210 | 0.212 | 0.431 | 0.501 |
-| Qwen3-0.6B | char (paper) | **0.508** | 0.578 | 0.528 | 0.510 | 0.575 | 0.583 |
-| | token window | **0.477** | 0.573 | 0.534 | 0.536 | 0.532 | 0.512 |
-| | char, token-matched | **0.508** | 0.581 | 0.534 | 0.535 | 0.591 | 0.564 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| OLMo-2 1B | char (paper) | 0.527 | 0.596 | 0.570 | 0.574 | 0.632 | 0.676 |
+| OLMo-2 1B | token window | 0.521 | 0.601 | 0.591 | 0.582 | 0.595 | 0.583 |
+| OLMo-2 1B | char, token-matched | 0.527 | 0.605 | 0.601 | 0.593 | 0.654 | 0.628 |
+| Qwen3-0.6B | char (paper) | 0.557 | 0.594 | 0.571 | 0.558 | 0.595 | 0.613 |
+| Qwen3-0.6B | token window | 0.553 | 0.603 | 0.577 | 0.570 | 0.566 | 0.566 |
+| Qwen3-0.6B | char, token-matched | 0.557 | 0.601 | 0.580 | 0.574 | 0.611 | 0.616 |
 
-Variability:
 
-- **Subsampling.** Refitting on 20 random 212 × 212 submatrices gives SDs of 0.003 to 0.018.
-- **Seeds.** Three independent seeds (OLMo, token window) differ by at most 0.04 (te). For English
-  the range is 0.450 to 0.459.
-- **Conclusion.** In OLMo the English gap is about 10 SDs. In Qwen3 it is 2 to 5 SDs against the
-  nearest language, and zero against sw (char) and th (PolyMath). Differences among non-English
-  languages below about 0.03 are not resolved.
+Under the character protocol, OLMo's α ranges from 0.527 (en) to 0.676 (te). Equalizing token
+budgets reduces this range to 0.080, with the five non-English values within 0.019 of one another.
+For Qwen3-0.6B the token-window range is 0.050. Character alignment still matters: the token-matched
+control does not eliminate the te/km differences, and its ranking is not interchangeable with
+the token-window ranking. Thus length controls reduce a confound rather than establishing a
+resource-level explanation.
 
-**Content-matched comparison (PolyMath).** The same questions are cut at the same relative position
-in every language. English is the lowest for OLMo (0.630 vs. 0.658 to 0.765). For Qwen it is tied
-lowest (0.606 vs. th 0.604 and sw 0.609). Bengali and Telugu are the highest in both models (OLMo
-0.731 / 0.765; Qwen 0.700 / 0.666). α is about 0.15 higher on PolyMath than on Wikipedia
-for every language, so **domain moves α more than language does**.
+## 2. Matrix size and model size
 
-![α on PolyMath vs. the bits each model needs to encode the same parallel question.](figures/main/fig2_alpha_vs_competence.png)
+![Left: token-window results at n=300 and n=2000 for the small models. Right: all four trained models at n=2000. Point estimates throughout.](figures/main/fig4_scale_and_model_size.png)
 
-**Model-specific competence.** We report mean bits to encode one of 100 shared PolyMath questions
-(lower is better).
 
-| | en | zh | ja | th | bn | te | sw |
-|---|---|---|---|---|---|---|---|
-| OLMo-2 1B | 222 | 379 | 457 | 530 | 589 | 636 | 705 |
-| Qwen3-0.6B | 191 | 244 | 307 | 337 | 430 | 508 | 761 |
+| model | protocol | en | zh | ja | sw | km | te |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| OLMo-2 1B | token window | 0.521 | 0.601 | 0.591 | 0.582 | 0.595 | 0.583 |
+| OLMo-2 7B | token window | 0.494 | 0.586 | 0.550 | 0.545 | 0.573 | 0.549 |
+| Qwen3-0.6B | token window | 0.553 | 0.603 | 0.577 | 0.570 | 0.566 | 0.566 |
+| Qwen3-8B | token window | 0.495 | 0.545 | 0.520 | 0.523 | 0.568 | 0.560 |
 
-Swahili is the language each model handles worst. Yet Swahili has an unremarkable α in both models
-(PolyMath: OLMo 0.684, Qwen 0.609). This is the clearest counterexample to a monotone
-"less competence → lower rank" relation.
 
-![Logit-matrix vs. final-layer hidden-state effective rank, both on the histories of the char (paper) runs.](figures/main/fig3_hidden_vs_logit.png)
+For OLMo-2 1B, the token-window language range falls from 0.136 at n=300 to 0.080 at n=2000;
+for Qwen3-0.6B it falls from 0.096 to 0.050. English's α increases from 0.459 to 0.521 for OLMo
+and from 0.477 to 0.553 for Qwen. The pilot overstated part of the cross-language contrast.
+This is not a pure n ablation: pilot and scale-up runs also differ in forward-pass precision,
+column selection, and sampled sets. The small precision check below supports bf16 for α, but
+does not remove those design differences.
 
-**Hidden-state geometry.** We measured the effective rank of the final-token hidden states over the
-same 300 histories.
+At n=2000, OLMo-2 7B has lower raw α than OLMo-2 1B in all six languages. Qwen3-8B has lower α
+than Qwen3-0.6B in five languages; Khmer is the exception (0.568 vs. 0.566). Centered effective
+rank increases in every language in both model-family comparisons. The n=300 Qwen token-window
+results do not show a uniform decrease with model size, so the model-size observation depends
+on scale and metric. Differences in training and checkpoint design prevent a parameter-count-only
+causal interpretation.
 
-| | en | zh | ja | sw | km | te |
-|---|---|---|---|---|---|---|
-| OLMo-2 1B | 247 | 221 | 221 | 207 | 200 | 194 |
-| OLMo-2 1B, step 0 | 285 | 283 | 283 | 284 | 252 | 237 |
-| Qwen3-0.6B | 230 | 214 | 206 | 189 | 184 | 193 |
+## 3. What is present before training?
 
-At initialisation only te and km stand out. After training, English separates from everything else.
-For OLMo the logit-matrix effective rank follows the same ordering. For Qwen3 it does not: Swahili
-has the second-lowest hidden-state rank (189) but ties English for the highest logit-matrix rank
-(235). Mean cosine similarity, the measure used by
-Meyer et al., agrees for OLMo (en 0.30 vs. 0.44 to 0.65) but **not** for Qwen (en 0.53, te 0.37), so
-the "anisotropy" reading depends on the statistic chosen.
+![OLMo-2 1B trained and step-0 checkpoints under both controls, n=2000.](figures/main/fig5_training_baseline.png)
 
-**Why te and km look low-rank before any training.** These are the input statistics under the OLMo
-tokenizer, for 600 samples per language.
 
-| | en | zh | ja | sw | km | te |
-|---|---|---|---|---|---|---|
-| distinct token types | 5136 | 2750 | 2136 | 3002 | 1106 | 492 |
-| distinct final tokens of futures | 244 | 217 | 196 | 219 | 68 | 57 |
+| model | protocol | en | zh | ja | sw | km | te |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| OLMo-2 1B, step 0 | char (paper) · untrained | 0.322 | 0.337 | 0.346 | 0.328 | 0.573 | 0.611 |
+| OLMo-2 1B, step 0 | token window · untrained | 0.342 | 0.293 | 0.312 | 0.328 | 0.513 | 0.562 |
 
-Byte-level fallback leaves very few distinct token types for these scripts. Futures therefore end on
-a few dozen tokens, many columns of the matrix are near-duplicates, and the spectrum decays fast
-regardless of what the model has learned.
 
-# What this means for the proposal
+At step 0, te/km remain separated from en/zh/ja/sw. Under the token window the trained-minus-step-0
+α differences are:
 
-1. **Character-length control is not enough.** The proposal argued that controlling length in
-   characters would "minimize the impact of differences in sequence length". In practice it gives
-   Telugu histories 7× more tokens than English ones (206 vs. 30), and token count alone reproduces
-   most of the apparent resource effect. Any comparison needs at least the token-matched protocol and
-   an untrained-model baseline.
-2. **The tokenizer is a confound that the proposal did not name.** Script coverage of the vocabulary
-   (byte fallback) shapes the logit matrix before training. It correlates with resource level because
-   tokenizers are trained on high-resource text, so "low-resource languages are lower-rank" and
-   "badly tokenized languages are lower-rank" cannot be separated by observing trained models alone.
-   The step-0 baseline is the cheapest way to separate them.
-3. **"Resource level" needs a model-specific definition.** For OLMo-2 (English-filtered data) zh and
-   ja are effectively low-resource. A per-model, content-matched competence measure (bits on parallel
-   text) is a better covariate than Common Crawl or Wikipedia size.
-4. **The cross-language effect is smaller than the effects of domain and matrix size.** α moves by
-   about 0.15 between Wikipedia and PolyMath. It also moves by about 0.07 between n = 75 and n = 300
-   for English, while staying flat for Swahili (supplementary S2). Comparisons must fix both, and the
-   paper's α ≈ 0.5 reference is only meaningful at its own scale.
-5. **A more defensible hypothesis.** Training makes the model's output behaviour in its dominant
-   language higher-dimensional, i.e. less compressible, than in other languages. This is strong for
-   the English-centric OLMo and weaker for the multilingual Qwen3. Beyond that, the evidence for a
-   graded, resource-proportional effect is weak. It is suggestive for OLMo on parallel text and absent
-   for Qwen3.
 
-# Limitations and next steps
+| en | zh | ja | sw | km | te |
+| --- | --- | --- | --- | --- | --- |
+| 0.179 | 0.307 | 0.279 | 0.253 | 0.082 | 0.020 |
 
-- **Scale.** n = 300 vs. the paper's 10⁴, two models, and at most 1.7B parameters (fp32 on 12 GB).
-  Gated models (Llama 3.2, Gemma 3), the 7B models and Mamba were not run. The Mamba kernels do not
-  build against the local CUDA 13 toolkit.
-- **Single dataset sample per language** for most cells. Seed replicates exist only for OLMo
-  (token window).
-- **Khmer is not in PolyMath,** so the parallel-text analysis covers seven other languages.
-- **Next steps.**
-  1. Run the untrained baseline for Qwen and on PolyMath.
-  2. Regress α on (model competence, tokenizer coverage), using training checkpoints to trace when
-     the English gap opens.
-  3. Repeat at n ≥ 2,000 with bf16, which the supplementary check shows is adequate for α and about
-     2.6× faster.
 
-# Supplementary: how the experimental choices were made
+Training changes te/km much less than zh/ja/sw. These differences are descriptive changes in fitted
+exponents, not an additive decomposition of a causal training effect. The stored pilot input
+statistics provide a plausible mechanism: OLMo uses 5,136 distinct token types for English versus
+1,106 for Khmer and 492 for Telugu, and 244 distinct future-final tokens versus 68 and 57.
+Repeated token patterns can constrain the logit spectrum before learning. The untrained checkpoint
+also includes the architecture, initialization, tokenizer, and sampling protocol, so it does not
+isolate which of these mechanisms is responsible.
 
-## S1. Numeric precision
+## 4. Centering and operational approximation matter
 
-![Reduced-precision error vs. the fp32 spectrum, with the top-k columns fixed to the fp32 selection.](figures/supp/S1_precision.png)
 
-**Decision taken: fp32.** In the first check, bf16 appeared to change the matrix by about 7% and TF32
-by about 3.5%. Those numbers were comparable to the tail singular values we wanted to measure, so all
-runs used fp32.
+| model | statistic | en | zh | ja | sw | km | te |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| OLMo-2 1B | raw α | 0.521 | 0.601 | 0.591 | 0.582 | 0.595 | 0.583 |
+| OLMo-2 1B | centered α | 0.516 | 0.560 | 0.568 | 0.524 | 0.551 | 0.541 |
+| OLMo-2 7B | raw α | 0.494 | 0.586 | 0.550 | 0.545 | 0.573 | 0.549 |
+| OLMo-2 7B | centered α | 0.487 | 0.539 | 0.524 | 0.494 | 0.546 | 0.519 |
+| Qwen3-0.6B | raw α | 0.553 | 0.603 | 0.577 | 0.570 | 0.566 | 0.566 |
+| Qwen3-0.6B | centered α | 0.540 | 0.579 | 0.559 | 0.512 | 0.533 | 0.544 |
+| Qwen3-8B | raw α | 0.495 | 0.545 | 0.520 | 0.523 | 0.568 | 0.560 |
+| Qwen3-8B | centered α | 0.466 | 0.508 | 0.483 | 0.473 | 0.499 | 0.489 |
 
-**Correction found during this report.** That first comparison selected the top-k columns separately
-under each precision, so near-tied tokens swapped places. Most of the apparent "error" was a column
-permutation. With the columns fixed to the fp32 selection (figure above):
 
-| | relative error | α | seconds |
-|---|---|---|---|
-| TF32 | 0.03% | unchanged to 3 decimals | 61 |
-| bf16 | 0.42% | unchanged to 3 decimals | 38 |
-| fp32 | — | — | 98 |
+English has the largest centered effective rank in each model, but it does not have the smallest
+centered α in Qwen3-0.6B: Swahili's 0.512 is below English's 0.540. Centering also reduces the
+nearest-English gap in the other models. A raw exponent ordering cannot be read as a universal
+ordering of every notion of behavioral dimension.
 
-Timings were measured while another job shared the GPU, so only their ratios are meaningful. The
-bf16 error spectrum stays below the signal everywhere, though its top singular value reaches 33% of
-the smallest signal singular value. **Lesson: fp32 was over-cautious.** bf16 would have given the
-same α at 2.6× the throughput, which matters for scaling n. Top-k selection itself is
-precision-sensitive, so the column set should be computed once and reused.
+![Centered effective rank divided by n, and rank-10 restricted KL; all four models at n=2000.](figures/main/fig6_rank_and_kl.png)
 
-**KV-cache shortcut.** Each history is encoded once and its cache is replicated across futures. In
-fp32 this matches full recomputation to a maximum absolute difference of 1.5 × 10⁻⁴ in the logits.
+Across these 24 matrices, the first singular value accounts for
+98.77%–99.73% of raw squared spectral mass.
+After centering, effective rank is 65.9%–82.5% of n;
+90%-energy ranks range from 441 to 1098, and 99%-energy ranks from
+1555 to 1865. Rank-10 restricted KL ranges from
+0.059 to 0.296 nats. Much of the raw energy is history-independent, while the
+remaining history-dependent component still has substantial dimension. α and raw energy capture
+different aspects of compressibility; neither makes small-rank approximation loss negligible.
 
-## S2. Matrix size n
+## 5. Resource proxies: exploratory correlations
 
-![Left: α of downsized submatrices (paper's |H|/√i, |F|/√i scheme). Right: measured cost at n = 300 extrapolated as n².](figures/supp/S2_size_and_cost.png)
+The following Spearman correlations use raw α and log Common Crawl language share, holding
+model, protocol, and n=2000 fixed. The share is the project's configured corpus snapshot,
+not a measurement of each model's training mixture. Token-matched correlations use the five
+actual non-English matrices, without inserting the reused English reference.
 
-The cost grows as n². For OLMo-2 1B in fp32 we measured 8 min for English and 31 min for Telugu at
-n = 300, so the paper's n = 10⁴ would take about 150 to 570 GPU-hours per (model, language). We
-therefore chose n = 300. Downsizing shows that α depends on n (English: 0.39 at n = 75 → 0.46 at
-n = 300) and does so differently per language (Swahili is flat at 0.55). That is why every comparison
-in the report holds n fixed.
 
-## S3. Number of columns per future, k
+| model | protocol | languages | ρ | p (uncorrected) |
+| --- | --- | --- | --- | --- |
+| OLMo-2 1B | char (paper) | 6 | -0.714 | 0.111 |
+| Qwen3-0.6B | char (paper) | 6 | -0.543 | 0.266 |
+| OLMo-2 1B | char, token-matched | 5 | -0.400 | 0.505 |
+| Qwen3-0.6B | char, token-matched | 5 | -0.200 | 0.747 |
+| OLMo-2 1B | token window | 6 | -0.314 | 0.544 |
+| OLMo-2 7B | token window | 6 | -0.314 | 0.544 |
+| Qwen3-0.6B | token window | 6 | 0.029 | 0.957 |
+| Qwen3-8B | token window | 6 | -0.829 | 0.042 |
 
-![α as a function of k (the first k′ of the stored top-50 columns).](figures/supp/S4_k_sensitivity.png)
 
-Between k = 5 and k = 50, α changes by at most 0.018 for en, zh, ja and sw. It changes more for the
-byte-fallback scripts (te 0.027, km 0.045), where it decreases slightly as k grows. Language orderings
-are the same at every k, so k = 50 (the paper's value) was kept.
+Qwen3-8B token-window α has a nominal p=0.042; the other rows above exceed 0.05. This is an
+exploratory exception, not evidence for a general gradient: the full output contains 104
+model/protocol/size/metric tests, these p-values are unadjusted, and languages are a small,
+selected set. The pilot's stronger claims about a graded resource effect are not supported
+uniformly by the completed grid.
 
-## S4. Length control
+## 6. Parallel content and the retained pilot measurements
 
-![Equal character budgets give very different token counts per language.](figures/supp/S5_length_control.png)
+**PolyMath, n=250, raw α**
 
-This figure motivated the token-window and token-matched protocols in the main results. A first
-token-window variant split windows at arbitrary token positions. It could leave a future ending in
-the middle of a multi-byte UTF-8 character, where the next token is nearly deterministic. The
-char-aligned, token-matched protocol was added to remove that artefact. Both are reported, and they
-agree on the English gap.
 
-## S5. Log of plan-do-check-act iterations
+| model | protocol | en | zh | ja | th | bn | te | sw |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| OLMo-2 1B | PolyMath (parallel) | 0.630 | 0.675 | 0.672 | 0.658 | 0.731 | 0.765 | 0.684 |
+| OLMo-2 7B | PolyMath (parallel) | 0.609 | 0.646 | 0.647 | 0.639 | 0.675 | 0.692 | 0.637 |
+| Qwen3-0.6B | PolyMath (parallel) | 0.606 | 0.620 | 0.641 | 0.604 | 0.700 | 0.666 | 0.609 |
+| Qwen3-8B | PolyMath (parallel) | 0.507 | 0.587 | 0.535 | 0.596 | 0.576 | 0.539 | 0.529 |
 
-| # | Plan / hypothesis | Check | Act |
-|---|---|---|---|
-| 1 | Reproduce paper on English | α = 0.46 at n = 300 (paper ≈ 0.54 at n = 10⁴; α grows with n) | Accept, fix n across languages |
-| 2 | Char-length sweep, 6 languages | α ordered as resource level, ρ = −0.71 with Common Crawl share | Suspect token count (orders identically) |
-| 3 | Token-window control | Non-English spread collapses, English gap remains | Look for artefacts in the control |
-| 4 | Futures may end mid-character | Confirmed for byte-fallback scripts | Add char-aligned, token-matched protocol |
-| 5 | Is the effect learned? | Untrained OLMo: te/km already high, others flat | Measure tokenizer coverage → explains te/km |
-| 6 | Common Crawl share is not model-specific | Bits on parallel PolyMath; OLMo ρ = 0.75, Qwen ρ = 0.32 | Report as model-dependent |
-| 7 | Hidden-state link (proposal's motivation) | Effective ranks agree; mean cosine disagrees for Qwen | Report both statistics |
-| 8 | Precision choice re-audited | Original bf16 "error" was a top-k column mismatch | Corrected; bf16 suffices |
-| 9 | Code review before release | Fig. 3 compared hidden states with logit matrices from a different protocol | Same samples on both sides; Qwen ρ drops from 0.77 to 0.26, claim restricted to OLMo |
 
-# Reproducibility
+English is lowest for both OLMo models and Qwen3-8B; for Qwen3-0.6B, Thai is slightly lower
+(0.604 vs. 0.606). The largest α moves across languages with the checkpoint; for Qwen3-8B it is
+Thai, not Telugu or Bengali. PolyMath and Wikipedia also differ in sample lengths, domain, and
+matrix size, so their exponent difference is not an isolated domain effect.
 
-Code, configuration and per-run metadata are in this repository. See the tutorial in the README.
+![Retained auxiliary measurement: α on n=250 PolyMath matrices vs. mean bits per shared question, for the two small models only. Error bars are the existing pilot subsample SDs.](figures/main/fig2_alpha_vs_competence.png)
+
+Model-specific competence is measured by bits needed to encode each of 100 shared PolyMath
+questions. The α–bits Spearman correlation is 0.750 (p=0.052, 7 languages) for OLMo-2 1B and
+0.321 (p=0.482) for Qwen3-0.6B. Swahili needs the most bits in both models but does not have
+the largest α. This is a counterexample to a simple monotone competence-to-rank reading.
+These measurements have not been extended to the large models.
+
+![Retained geometry comparison: final-token hidden-state effective rank and centered logit effective rank on the same n=300 character-protocol histories.](figures/main/fig3_hidden_vs_logit.png)
+
+The hidden/logit rank correlation remains 0.829 (p=0.042, 6 languages) for OLMo-2 1B and 0.257
+(p=0.623) for Qwen3-0.6B. These are pilot measurements with unadjusted p-values; they do not
+establish a general hidden/output geometry law. Mean cosine gives a different Qwen ordering
+(en 0.53 vs. te 0.37), illustrating the dependence on the chosen geometry statistic. We do
+not pair these n=300 hidden states with n=2000 logit ranks.
+
+# Interpretation and limitations
+
+The most stable descriptive finding is that English has lower raw α and higher centered effective
+rank than the other tested languages under the n=2000 token protocol. This survives the move to
+7–8B models. The completed grid weakens the claim that α scales monotonically with language
+resource level, and the untrained baseline prevents assigning the te/km contrast entirely to
+scarce training data.
+
+Several limits remain:
+
+- Most n=2000 cells have one sampled set and one seed. We have **not** computed new 20-replicate
+  subsampling estimates for these 58 large matrices. They are point estimates, not significance
+  claims. The 1,440 stored subsampling rows cover only the original 72 pilot matrices; their SDs
+  are 0.003–0.018 and are attached only to the matching run tags.
+- Independent seed replication is limited to OLMo-2 1B token-window n=300 runs. Submatrices overlap
+  their parent matrix and do not replace independent data replicates or supply training uncertainty.
+- Wikipedia content is not parallel, character and token budgets control different things, and
+  token-boundary cuts can include partial characters. The token-matched protocol mitigates one
+  alignment issue but does not match all distributions.
+- Parameter-count comparisons also change trained checkpoints. The Qwen untrained baseline,
+  large-model competence/geometry measurements, and an untrained PolyMath baseline remain absent.
+- Khmer is absent from PolyMath. Common Crawl share is a proxy, not a model-specific resource
+  variable. The α fit covers a finite spectrum, and restricted top-50 KL does not measure the
+  entire next-token distribution.
+
+Next steps are independent n=2000 seeds, explicitly budgeted large-matrix subsampling, more
+checkpoint baselines, and tokenization interventions with matched content. A stronger causal
+claim needs those controls rather than another correlation of α with a resource proxy.
+
+# Supplementary: design checks and pilot reference
+
+## S1. Precision
+
+![Precision comparison with top-k columns fixed to the fp32 selection. This is a small calibration matrix, not a full scale-up uncertainty estimate.](figures/supp/S1_precision.png)
+
+The original precision comparison accidentally changed the top-k column identities. Repeating
+it with fixed columns gave relative Frobenius errors of 0.030% for TF32 and 0.424% for bf16.
+The fitted α was unchanged to three decimals in that check. Recorded fp32/bf16 times were
+97.9/37.5 seconds (about 2.6×), with shared-GPU load; these are a local calibration, not a
+universal throughput guarantee. The original 72 runs used fp32; the 96 added runs used bf16,
+while stored arrays remain float32. Top-k sets are selected independently in ordinary runs,
+so the controlled precision comparison does not prove equivalence of every run's column set.
+The fp32 KV-cache shortcut check had maximum absolute logit difference 1.5×10⁻⁴.
+
+## S2. Size and construction cost
+
+![Left: stored n=300 pilot submatrix fits (dotted) and leading submatrices of n=2000 bf16 matrices (solid). Right: recorded construction times, not a common-hardware benchmark.](figures/supp/S2_size_and_cost.png)
+
+Construction evaluates n² history–future pairs. The sum of recorded per-run construction times
+is 175.2 hours; concurrent workers, GPU sharing, and precision differ, so this sum is neither
+wall-clock project duration nor dedicated GPU-hours. Leading submatrices are not independent
+replicates. The trained n=2000 α minus its quarter-entry submatrix α ranges from −0.022 to
++0.020 across protocols; the untrained range is +0.019 to +0.045. These checks support reduced
+finite-size sensitivity for the trained scale-up runs, not a proof of convergence.
+
+## S3. k and length alignment
+
+![Stored fp32 pilot sensitivity to k, n=300.](figures/supp/S4_k_sensitivity.png)
+
+The pilot k sweep is retained: variation across k=5–50 is below 0.019 for en/zh/ja/sw, about
+0.027 for Telugu, and 0.045 for Khmer. It has not been rerun at n=2000.
+
+![Lengths of n=300 character-protocol samples under the OLMo tokenizer.](figures/supp/S5_length_control.png)
+
+Equal character budgets give markedly unequal token lengths. This motivates the token-window
+and character-aligned token-matched controls, rather than treating character length as a
+complete control for model-visible sequence length.
+
+## S4. All pilot protocol point estimates, n=300
+
+
+| model | protocol | en | zh | ja | sw | km | te |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| OLMo-2 1B | char (paper) | 0.462 | 0.575 | 0.543 | 0.549 | 0.642 | 0.680 |
+| OLMo-2 1B | token window | 0.459 | 0.585 | 0.574 | 0.564 | 0.595 | 0.580 |
+| OLMo-2 1B | char, token-matched | 0.462 | 0.580 | 0.576 | 0.580 | 0.668 | 0.654 |
+| Qwen3-0.6B | char (paper) | 0.508 | 0.578 | 0.528 | 0.510 | 0.575 | 0.583 |
+| Qwen3-0.6B | token window | 0.477 | 0.573 | 0.534 | 0.536 | 0.532 | 0.512 |
+| Qwen3-0.6B | char, token-matched | 0.508 | 0.581 | 0.534 | 0.535 | 0.591 | 0.564 |
+| OLMo-2 1B, step 0 | char (paper) · untrained | 0.218 | 0.240 | 0.236 | 0.228 | 0.501 | 0.528 |
+| OLMo-2 1B, step 0 | token window · untrained | 0.244 | 0.178 | 0.210 | 0.212 | 0.431 | 0.501 |
+| OLMo-2 7B | char (paper) | 0.443 | 0.534 | 0.508 | 0.504 | 0.597 | 0.601 |
+| OLMo-2 7B | token window | 0.420 | 0.564 | 0.507 | 0.506 | 0.532 | 0.517 |
+| Qwen3-8B | char (paper) | 0.435 | 0.534 | 0.488 | 0.493 | 0.505 | 0.515 |
+| Qwen3-8B | token window | 0.465 | 0.534 | 0.542 | 0.512 | 0.592 | 0.573 |
+
+
+The small models/step-0 rows above are fp32; the large-model rows are bf16. Seed-1/2 results
+for the OLMo token-window pilot remain in the full tables; the presentation above uses seed 0.
+
+# Reproducibility and output audit
+
+All 168 configured matrices have paired metadata, complete raw/centered spectra, low-rank
+errors, and the three downsizing fits in `results/summary_cache/`. The aggregate output has
+168 summary rows, 104 correlation rows, and 63 diagnostic figures. The report table has
+168 actual runs plus four explicitly marked reference reuses; sizes, precisions, full checkpoint
+IDs, and tags are retained so different configurations cannot be averaged accidentally.
 
 ```bash
-uv run python scripts/prepare.py        # models + cached text (data/)
-uv run python scripts/run_matrices.py   # all matrices (~12 GPU-hours, RTX 5070, fp32)
-scripts/run_measurements.sh             # hidden states, competence, tokenizer coverage
-scripts/make_report.sh                  # every table and figure in this report, and this PDF
+# Build inputs and matrices, if they are not already present:
+uv run python scripts/prepare.py
+uv run python scripts/run_matrices.py
+uv run python scripts/run_scale.py --list
+# Start run_scale.py workers on available GPUs for any unfinished scale-up runs.
+
+# Existing summaries + stored pilot uncertainty -> tables and figures:
+scripts/make_report.sh
+
+# Optional, expensive: recompute 20 random submatrices for EVERY saved matrix:
+scripts/make_report.sh --refresh-subsamples
 ```
 
-The raw matrices (`results/matrices/*.npy`, about 18 MB each) are gitignored. They can be rebuilt
-from the cached text, which reproduces the samples of every Wikipedia run exactly.
+The default report build reuses spectral summaries and existing subsampling results. It does
+not launch a fresh large-matrix subsampling sweep. If the raw matrices are rebuilt, the analysis
+script refreshes their stale summaries. Missing uncertainty estimates are kept missing.
+Scientific interpretation in this Markdown report must still be reviewed when new evidence is added.
+
+The raw `.npy` matrices total 48.23 GB (44.91 GiB); n=2000 accounts for 46.40 GB.
+A largest matrix is 0.80 GB on disk, or 1.60 GB as float64 before SVD workspace.
+Data, raw matrices, and summary caches are currently gitignored; preserve the caches separately
+when transferring results. The report's figures can be redrawn from the report table and stored
+measurements without repeating SVD. See `README.md` for setup and paths.
+
+# Reference
+
+Golowich, N., Liu, A., and Shetty, A. (2025).
+[Sequences of Logits Reveal the Low Rank Structure of Language Models](https://arxiv.org/abs/2510.24966).

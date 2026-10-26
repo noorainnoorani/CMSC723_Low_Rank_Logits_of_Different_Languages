@@ -7,7 +7,6 @@
 #   scripts/sync_hpc.sh pull ...                                       remote -> local mirror (rsync --delete)
 #   scripts/sync_hpc.sh resync ...                                     sync, ignoring unison's saved archives
 #
-# `sync all` makes two passes, so changes made on several nodes reach every node in one call.
 # Remote copy: /export/$USER/CMSC723 on each node, with $USER as seen on the node (created if missing).
 # Login name: $MATHHPC_USER, or asked once (the default is the User from ~/.ssh/config, if any).
 # Authentication: SSH keys if they work; otherwise you are asked for the password once, it is kept
@@ -96,68 +95,46 @@ if [[ "$MODE" == sync || "$MODE" == resync ]]; then
     command -v unison >/dev/null || { echo "ERROR: unison is not installed locally (>= 2.52 needed)."; exit 1; }
 fi
 
-# One node: resolve its remote directory (once), then sync, push or pull. Returns non-zero on failure.
-declare -A REMOTE_DIRS SERVERCMDS
-process_node() {
-    local node="$1" mode="$2" host="${HOSTS[$1]}" remote_user opts src dst
+FAILED=()
+for node in "${NODES[@]}"; do
+    host="${HOSTS[$node]}"
     echo ""
-    echo "=== $mode: $node ($HPC_USER@$host) ==="
+    echo "=== $MODE: $node ($HPC_USER@$host) ==="
     if [ "${AUTH[$node]}" = down ]; then
-        echo "FAILED: cannot connect to $host (connection refused or timed out)"; return 1
+        echo "FAILED: cannot connect to $host (connection refused or timed out)"; FAILED+=("$node"); continue
     fi
-    if [ -z "${REMOTE_DIRS[$node]:-}" ]; then
-        # $USER is expanded once by the node's shell; unison and rsync need the resolved path.
-        # shellcheck disable=SC2016
-        remote_user="$(remote "$node" 'echo "$USER"' 2>/dev/null | tail -n1)"
-        if [ -z "$remote_user" ]; then
-            echo "FAILED: could not read \$USER on $node (wrong password?)"; return 1
-        fi
-        REMOTE_DIRS[$node]="/export/$remote_user/CMSC723"
-        if ! remote "$node" "mkdir -p '${REMOTE_DIRS[$node]}'"; then
-            echo "FAILED: could not create ${REMOTE_DIRS[$node]} on $node (wrong password?)"; return 1
-        fi
+    # $USER is expanded once by the node's shell; unison and rsync need the resolved path.
+    # shellcheck disable=SC2016
+    remote_user="$(remote "$node" 'echo "$USER"' 2>/dev/null | tail -n1)"
+    if [ -z "$remote_user" ]; then
+        echo "FAILED: could not read \$USER on $node (wrong password?)"; FAILED+=("$node"); continue
     fi
-    local remote_dir="${REMOTE_DIRS[$node]}"
-    echo "remote directory: $remote_dir"
-    case "$mode" in
+    REMOTE_DIR="/export/$remote_user/CMSC723"
+    echo "remote directory: $REMOTE_DIR"
+    if ! remote "$node" "mkdir -p '$REMOTE_DIR'"; then
+        echo "FAILED: could not create $REMOTE_DIR on $node (wrong password?)"; FAILED+=("$node"); continue
+    fi
+    case "$MODE" in
         sync|resync)
-            if [ -z "${SERVERCMDS[$node]:-}" ]; then
-                SERVERCMDS[$node]="$(remote "$node" 'command -v unison || { [ -x ~/.local/bin/unison ] && echo ~/.local/bin/unison; }' 2>/dev/null | tail -n1 || true)"
+            servercmd="$(remote "$node" 'command -v unison || { [ -x ~/.local/bin/unison ] && echo ~/.local/bin/unison; }' 2>/dev/null | tail -n1 || true)"
+            if [ -z "$servercmd" ]; then
+                echo "FAILED: unison not found on $node."; echo "$UNISON_HELP"; FAILED+=("$node"); continue
             fi
-            if [ -z "${SERVERCMDS[$node]}" ]; then
-                echo "FAILED: unison not found on $node."; echo "$UNISON_HELP"; return 1
-            fi
-            if [ "$DRY_RUN" = true ]; then echo "SKIPPED: unison has no dry run (use push/pull --dry-run to preview)"; return 0; fi
-            opts=(-batch -auto -times -prefer newer -servercmd "${SERVERCMDS[$node]}" -sshargs "${SSH_OPTS[*]}" "${UNISON_IGNORES[@]}")
-            [ "$mode" = resync ] && opts+=(-ignorearchives)
-            run "$node" unison "$REPO_DIR" "ssh://$HPC_USER@$host/$remote_dir" "${opts[@]}" || return 1
+            if [ "$DRY_RUN" = true ]; then echo "SKIPPED: unison has no dry run (use push/pull --dry-run to preview)"; continue; fi
+            opts=(-batch -auto -times -prefer newer -servercmd "$servercmd" -sshargs "${SSH_OPTS[*]}" "${UNISON_IGNORES[@]}")
+            [ "$MODE" = resync ] && opts+=(-ignorearchives)
+            run "$node" unison "$REPO_DIR" "ssh://$HPC_USER@$host/$REMOTE_DIR" "${opts[@]}" || { FAILED+=("$node"); continue; }
             ;;
         push|pull)
             opts=(-a --delete -e "ssh ${SSH_OPTS[*]}" "${RSYNC_EXCLUDES[@]}")
             [ "$DRY_RUN" = true ] && opts+=(--dry-run --itemize-changes)
-            if [ "$mode" = push ]; then src="$REPO_DIR/"; dst="$HPC_USER@$host:$remote_dir/"
-            else src="$HPC_USER@$host:$remote_dir/"; dst="$REPO_DIR/"; fi
-            run "$node" rsync "${opts[@]}" "$src" "$dst" || return 1
+            if [ "$MODE" = push ]; then src="$REPO_DIR/"; dst="$HPC_USER@$host:$REMOTE_DIR/"
+            else src="$HPC_USER@$host:$REMOTE_DIR/"; dst="$REPO_DIR/"; fi
+            run "$node" rsync "${opts[@]}" "$src" "$dst" || { FAILED+=("$node"); continue; }
             ;;
     esac
     echo "SUCCESS: $node"
-}
-
-FAILED=() SYNCED=()
-for node in "${NODES[@]}"; do
-    if process_node "$node" "$MODE"; then SYNCED+=("$node"); else FAILED+=("$node"); fi
 done
-
-# Two-way sync goes through this machine as the hub: after one pass it holds every node's changes, but
-# a node synced early in the pass has not seen the changes of the nodes after it. A second pass over
-# those nodes fixes that (the last node already has everything).
-if [[ "$MODE" == sync || "$MODE" == resync ]] && [ "$DRY_RUN" = false ] && [ "${#SYNCED[@]}" -gt 1 ]; then
-    echo ""
-    echo "--- second pass: pass on changes collected from later nodes ---"
-    for node in "${SYNCED[@]:0:${#SYNCED[@]}-1}"; do
-        process_node "$node" sync || FAILED+=("$node")
-    done
-fi
 
 echo ""
 if [ "${#FAILED[@]}" -gt 0 ]; then echo "Failed: ${FAILED[*]}"; exit 1; fi

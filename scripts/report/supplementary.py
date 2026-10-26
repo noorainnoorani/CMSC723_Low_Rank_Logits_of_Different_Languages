@@ -2,18 +2,19 @@
 import json
 import numpy as np
 from lrm.analysis import fit_power_law, normalized_sv, singular_values
-from lrm.config import PRECISION_DIR, SUPP_FIGS
+from lrm.config import MATRIX_DIR, PRECISION_DIR, SUPP_FIGS
 from lrm.runs import load_runs
 from lrm.style import COLORS, INK, MUTED, ordered, plt
 
 FIG = SUPP_FIGS; FIG.mkdir(parents=True, exist_ok=True)
-notes = {}
+notes = json.loads((PRECISION_DIR / "notes.json").read_text())
 
 
 def main_runs(model="olmo2-1b", seed=0):
     """Paper-protocol Wikipedia runs of one trained model, keyed by language."""
     runs = {m["lang"]: (m, npy) for m, npy in load_runs()
-            if m["model"] == model and m["protocol"] == "char (paper)" and m["seed"] == seed}
+            if m["model"] == model and m["protocol"] == "char (paper)" and m["seed"] == seed
+            and m["n_hist"] == 300 and m.get("dtype", "float32") == "float32"}
     return {l: runs[l] for l in ordered(runs)}
 
 
@@ -49,45 +50,36 @@ if (pdir / "precision_fp32.npy").exists():
 
 runs = main_runs()
 if runs:
-    # S2. Size dependence of alpha (downsizing as in the paper) -> compare languages at equal n only.
+    # S2. Use existing submatrix summaries and measured construction times, without new SVDs.
+    large = {m["lang"]: (m, p) for m, p in load_runs()
+             if m["model"] == "olmo2-1b" and m["protocol"] == "char (paper)" and m["n_hist"] == 2000}
     fig, axes = plt.subplots(1, 2, figsize=(10, 4))
-    ax = axes[0]
-    for lang, (meta, path) in runs.items():
-        M = np.load(path); k = meta["k"]; nH, nF = meta["n_hist"], meta["n_fut"]
-        xs, ys = [], []
-        for f in [16, 8, 4, 2, 1]:
-            h_, f_ = int(round(nH / np.sqrt(f))), int(round(nF / np.sqrt(f)))
-            xs.append(h_); ys.append(fit_power_law(normalized_sv(M[:h_, :f_ * k]))[0])
-        ax.plot(xs, ys, "o-", ms=5, color=COLORS[lang], label=lang)
-        notes.setdefault("alpha_vs_n", {})[lang] = dict(zip(xs, ys))
-    ax.axhline(0.5, color=MUTED, lw=1, ls="--"); ax.text(xs[0], 0.505, "α = 1/2", color=MUTED, fontsize=8)
-    ax.set_xscale("log"); ax.set_xlabel("|H| = |F| (submatrix)"); ax.set_ylabel("fitted α")
-    ax.set_title("α grows with matrix size → compare languages at equal n", fontsize=10); ax.legend(frameon=False, fontsize=8)
-
-    # S3. Cost: measured time at n=300 and projected (∝ n²) for larger n.
-    ax = axes[1]
-    ns = np.array([100, 300, 1000, 3000, 10000])
-    for lang, (meta, _) in runs.items():
-        t300 = meta["seconds"] / 3600
-        ax.loglog(ns, t300 * (ns / meta["n_hist"]) ** 2, "-", color=COLORS[lang], label=f"{lang} ({meta['seconds']/60:.0f} min @ n={meta['n_hist']})")
-    ax.axvline(300, color=MUTED, lw=1, ls="--"); ax.axhline(24, color=MUTED, lw=1, ls=":")
-    ax.text(320, 2, "chosen n = 300", color=MUTED, fontsize=8, rotation=90)
-    ax.text(105, 28, "1 day", color=MUTED, fontsize=8)
-    ax.set_xlabel("n = |H| = |F|"); ax.set_ylabel("GPU hours per (model, language), fp32")
-    ax.set_title("Compute cost scales as n² (OLMo-2 1B, RTX 5070)", fontsize=10); ax.legend(frameon=False, fontsize=7)
+    for lang in ordered(runs):
+        old = notes["alpha_vs_n"][lang]
+        axes[0].plot([int(x) for x in old], list(old.values()), ":", color=COLORS[lang], alpha=0.65)
+        meta, _ = large[lang]
+        summary = json.loads((MATRIX_DIR.parent / "summary_cache" / f"{meta['tag']}.json").read_text())
+        points = [(v["shape"][0], v["alpha"]) for v in summary["downsized"].values()]
+        points.append((2000, summary["alpha"]))
+        points.sort()
+        axes[0].plot([x for x, _ in points], [y for _, y in points], "o-", ms=4, color=COLORS[lang], label=lang)
+        axes[1].loglog([300, 2000], [runs[lang][0]["seconds"] / 3600, meta["seconds"] / 3600],
+                       "o-", ms=4, color=COLORS[lang], label=lang)
+    axes[0].set_xscale("log"); axes[0].set_xlabel("histories = futures in submatrix")
+    axes[0].set_ylabel("fitted α"); axes[0].set_title("Dotted: fp32 pilot; solid: bf16 scale-up", fontsize=10)
+    axes[1].set_xlabel("histories = futures"); axes[1].set_ylabel("recorded construction hours")
+    axes[1].set_title("Measured elapsed times; hardware/load differ", fontsize=10)
+    for ax in axes: ax.legend(frameon=False, fontsize=8)
     fig.tight_layout(); fig.savefig(FIG / "S2_size_and_cost.png", dpi=150); plt.close(fig)
 
-    # S4. Sensitivity to k (top-k columns are stored in rank order, so the first k' are the top-k')
+    # S4. The stored pilot k-sensitivity calculation is reused exactly.
     fig, ax = plt.subplots(figsize=(5, 4))
-    for lang, (meta, path) in runs.items():
-        M = np.load(path).reshape(meta["n_hist"], meta["n_fut"], meta["k"])
-        ks = [5, 10, 20, 50]
-        al = [fit_power_law(normalized_sv(M[:, :, :kk].reshape(meta["n_hist"], -1)))[0] for kk in ks]
-        ax.plot(ks, al, "o-", ms=5, color=COLORS[lang], label=lang)
-        notes.setdefault("alpha_vs_k", {})[lang] = dict(zip(ks, al))
+    for lang in ordered(runs):
+        values = notes["alpha_vs_k"][lang]
+        ax.plot([int(k) for k in values], list(values.values()), "o-", ms=5, color=COLORS[lang], label=lang)
     ax.set_xscale("log"); ax.set_xticks([5, 10, 20, 50], ["5", "10", "20", "50"])
     ax.set_xlabel("k (top tokens per future)"); ax.set_ylabel("fitted α")
-    ax.set_title("Sensitivity of α to k", fontsize=10); ax.legend(frameon=False, fontsize=8)
+    ax.set_title("Pilot sensitivity to k (n=300, fp32)", fontsize=10); ax.legend(frameon=False, fontsize=8)
     fig.tight_layout(); fig.savefig(FIG / "S4_k_sensitivity.png", dpi=150); plt.close(fig)
 
     # S5. Length control: equal characters, unequal tokens.

@@ -4,14 +4,18 @@ CMSC 723 project. Does the low-rank structure of LLM logit matrices (Golowich, L
 [arXiv:2510.24966](https://arxiv.org/abs/2510.24966)) differ between languages, and is it stronger
 for low-resource languages?
 
-**Pilot results:** [report/REPORT.md](report/REPORT.md) ([PDF](report/REPORT.pdf)). Main findings:
+**Completed results (168 matrices):** [report/REPORT.md](report/REPORT.md)
+updated 2026-10-24. The grid includes n=2000 Wikipedia matrices,
+OLMo-2 7B and Qwen3-8B-Base, and the OLMo-2 1B step-0 baseline.
 
-- **The proposal's character-length protocol makes the hypothesis look true.** α ranks languages
-  by resource level, but the ranking is mostly explained by token count per sample.
-- **English remains the least low-rank language once lengths are matched.** This is clear for
-  OLMo-2 and weak for Qwen3.
-- **Telugu and Khmer look low-rank even in an untrained model.** This is a tokenizer-coverage
-  effect, not a training effect.
+- **English has the smallest raw α in all four trained models at n=2000 under the token-window
+  protocol.** The gap shrinks relative to the pilot; centered α can give a different ordering.
+- **Telugu and Khmer already have large α before training.** The result is consistent with an input
+  and tokenizer contribution and does not identify scarce training data as its sole cause.
+- **A graded resource-to-rank law is not established.** Results depend on model, size, protocol and
+  metric. The report includes the nominal Qwen3-8B correlation and its multiple-testing limitation.
+- **All 168 spectral summaries are complete.** n=2000 results are point estimates; stored subsample
+  SDs belong only to the original 72 pilot runs.
 
 ## Quick tutorial
 
@@ -61,9 +65,12 @@ print(f"alpha = {alpha:.3f}")                  # 0.549
 **5. Reproduce everything.** Finished runs are skipped, so every step can be re-run safely.
 
 ```bash
-uv run python scripts/run_matrices.py   # all matrices: ~12 GPU-hours (or pick stages: ... paper polymath)
+uv run python scripts/run_matrices.py   # original 72 pilot matrices (or select stages)
+uv run python scripts/run_scale.py --list  # inspect the 96 added scale/model-size runs
+# Start run_scale.py workers on available GPUs to build unfinished added runs.
 scripts/run_measurements.sh             # hidden-state geometry, competence, tokenizer coverage (CPU)
-scripts/make_report.sh                  # tables, figures and report/REPORT.pdf (CPU)
+scripts/make_report.sh                  # reuse summaries + existing uncertainty, build report (CPU)
+# Optional expensive sweep: scripts/make_report.sh --refresh-subsamples
 ```
 
 The experiment grid (models, languages, n, k, seeds) lives in `configs/experiments.yaml`.
@@ -74,7 +81,6 @@ The experiment grid (models, languages, n, k, seeds) lives in `configs/experimen
 ```bash
 scripts/sync_hpc.sh push all     # first copy (rsync)
 scripts/sync_hpc.sh sync node-a  # two-way sync; runs built on the node come back
-scripts/sync_hpc.sh sync all     # changes from any node reach every node (two passes)
 ```
 
 The script asks for your HPC user name once, or reads it from `MATHHPC_USER`. It uses your SSH keys
@@ -107,11 +113,10 @@ The length protocols used in the report:
 
 ## Notes
 
-- All matrices are computed in fp32. A later check (report S1) shows bf16 gives the same α about
-  2.6× faster, so use `--dtype bfloat16` to scale up.
-- Only the two non-gated models were run. Llama 3.2 and Gemma 3 need a Hugging Face login, and the
-  7–8B models do not fit in 12 GB in fp32. Mamba is not supported because the KV-cache sharing in
-  `model.py` assumes attention.
+- The original 72 runs use fp32; the 96 added runs use bf16. Stored arrays are float32, and SVD
+  uses float64. A small fixed-column precision check supports bf16 for α; see report S1.
+- Four trained models and the OLMo-2 1B step-0 checkpoint were run. The 7–8B runs use bf16.
+  Other model families and a Qwen untrained baseline are not part of this grid.
 - Tested with Python 3.12, PyTorch 2.11 (CUDA 12.8) and transformers 5.19.
 
 ## Repository layout
@@ -121,7 +126,7 @@ README.md                overview and tutorial
 colab.ipynb              the whole workflow as a notebook (Colab or local)
 proposal.pdf             the project proposal
 report/
-  REPORT.md, REPORT.pdf  pilot report: results, issues with the proposal, supplementary, PDCA log
+  REPORT.md              updated report: full grid, controls, limitations, supplementary checks
   figures/main/          main-text figures (α by protocol, α vs. competence, hidden vs. logit rank)
   figures/supp/          design-decision figures (precision, n, k, length control)
 configs/
@@ -143,9 +148,9 @@ scripts/
   run_matrices.py        all matrices, by stage; finished runs are skipped
   run_measurements.sh    auxiliary measurements (CPU is enough)
   sync_hpc.sh            optional two-way sync with the UMD Math HPC GPU nodes
-  make_report.sh         regenerate tables, figures and the report PDF
+  make_report.sh         regenerate report tables and figures
   measure/               hidden-state geometry, model competence, tokenizer coverage, precision check
-  report/                tables, figures and PDF build
+  report/                report tables and figures
 results/
   matrices/              one <tag>.json per run: settings, token counts, top-k columns
   tables/                summary.csv, report_table.csv, subsample.csv, correlations.csv
@@ -157,5 +162,6 @@ results/
 Run tags encode every setting that distinguishes runs, for example
 `wikipedia_olmo2-1b_te_chars7-29_H300_F300_k50_s0` (model, language, length protocol, sizes, seed).
 
-`data/`, `logs/` and every `*.npy` file (the raw matrices, about 1.2 GB) are gitignored. They can be
-rebuilt with `prepare.py` and `run_matrices.py`.
+`data/`, `logs/` and every `*.npy` file (the raw matrices, 48.23 GB) are gitignored. They can be
+rebuilt with `prepare.py`, `run_matrices.py`, and `run_scale.py`. `results/summary_cache/` is also
+gitignored and excluded by `sync_hpc.sh`; copy it separately to reuse completed SVD results.

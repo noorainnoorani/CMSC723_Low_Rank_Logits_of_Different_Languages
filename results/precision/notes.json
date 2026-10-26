@@ -1,7 +1,7 @@
 {
- "precision_rel_err_tf32": 0.00029546880978159606,
+ "precision_rel_err_tf32": 0.0002954691299237311,
  "precision_seconds_tf32": 60.53460717201233,
- "precision_rel_err_bf16": 0.004236206877976656,
+ "precision_rel_err_bf16": 0.004236205480992794,
  "precision_seconds_bf16": 37.51502323150635,
  "precision_seconds_fp32": 97.91599702835083,
  "kv_cache_max_abs_diff_fp32": 0.0001544952392578125,

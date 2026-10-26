@@ -14,10 +14,12 @@ args = ap.parse_args()
 rows = []
 for meta, npy in load_runs(args.matrices):
     stats = subsample_stats(np.load(npy), meta["n_hist"], meta["n_fut"], meta["k"], reps=args.reps)
-    rows += [dict(protocol=meta["protocol"], model=meta["model"], lang=meta["lang"], seed=meta["seed"], b=b, **s)
+    rows += [dict(tag=meta["tag"], n=meta["n_hist"], n_fut=meta["n_fut"], k=meta["k"],
+                  dtype=meta.get("dtype", "float32"), protocol=meta["protocol"], model=meta["model"],
+                  lang=meta["lang"], seed=meta["seed"], b=b, **s)
              for b, s in enumerate(stats)]
 df = pd.DataFrame(rows)
 df.to_csv(TABLES / "subsample.csv", index=False)
-agg = df.groupby(["protocol", "model", "lang", "seed"])[["alpha", "alpha_centered", "eff_rank_centered"]]
+agg = df.groupby(["protocol", "model", "n", "dtype", "lang", "seed"])[["alpha", "alpha_centered", "eff_rank_centered"]]
 pd.set_option("display.width", 200)
 print(agg.agg(["mean", "std"]).round(3).to_string())

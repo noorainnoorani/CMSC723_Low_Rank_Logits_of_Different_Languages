@@ -35,6 +35,4 @@ explicit = true
 [dependency-groups]
 dev = [
     "ipykernel>=7.3.0",
-    "nbconvert>=7.17.2",
-    "pypandoc-binary>=1.17",
 ]

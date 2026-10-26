@@ -5,6 +5,8 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 MODELS = {
     "olmo2-1b": "allenai/OLMo-2-0425-1B",
     "qwen3-0.6b": "Qwen/Qwen3-0.6B-Base",
+    "qwen3-8b": "Qwen/Qwen3-8B-Base",
+    "olmo2-7b": "allenai/OLMo-2-1124-7B",
 }
 
 

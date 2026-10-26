@@ -43,10 +43,11 @@ def _sample(lm, s):
     return hist, fut, [lm.encode(h) for h in hist], [lm.encode(f) for f in fut]
 
 
-def build(model, lang, lm=None, chunk_tokens=6000, out=MATRIX_DIR, **kwargs):
+def build(model, lang, lm=None, chunk_tokens=6000, max_chunk=64, out=MATRIX_DIR, **kwargs):
     """Build and save one run unless it already exists; returns its tag.
 
     Pass a loaded `lm` (an LM for `model` and the requested dtype) to reuse it across calls.
+    `max_chunk` caps the futures per forward pass (raise it on large GPUs).
     Other keyword arguments are those of `settings`.
     """
     out = Path(out)
@@ -59,7 +60,7 @@ def build(model, lang, lm=None, chunk_tokens=6000, out=MATRIX_DIR, **kwargs):
     lm = lm or LM(model, dtype=getattr(torch, s["dtype"]))
     hist, fut, hist_ids, fut_ids = _sample(lm, s)
     t0 = time.time()
-    M, topk = extended_logit_matrix(lm, hist_ids, fut_ids, s["k"], chunk_tokens=chunk_tokens)
+    M, topk = extended_logit_matrix(lm, hist_ids, fut_ids, s["k"], max_chunk=max_chunk, chunk_tokens=chunk_tokens)
     elapsed = time.time() - t0
     np.save(out / f"{tag}.npy", M)
     meta = dict(s, tag=tag, seconds=elapsed, vocab_size=lm.vocab_size,

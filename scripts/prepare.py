@@ -19,7 +19,7 @@ ap.add_argument("--pool", type=int, default=4000, help="articles cached per (lan
 args = ap.parse_args()
 
 if not args.skip_models:
-    for name in CFG["models"] + [CFG["untrained"]]:
+    for name in CFG["models"] + CFG["large_models"] + [CFG["untrained"]]:
         base, _, rev = name.partition("@")
         print("model", name, flush=True)
         snapshot_download(MODELS[base], revision=rev or None,

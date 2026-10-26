@@ -32,7 +32,7 @@ for meta, npy in load_runs(args.matrices):
     else:
         summ = summarize(np.load(npy), meta["n_fut"], meta["k"])
         c.write_text(json.dumps(summ))
-    key = (meta["protocol"], meta["model"], meta["lang"], meta["seed"])
+    key = (meta["protocol"], meta["model"], meta["n_hist"], meta["lang"], meta["seed"])
     spectra[key] = (np.array(summ["sv"]), np.array(summ["sv_centered"]))
     errors[key] = summ["errors"]
     lang = meta["lang"]
@@ -53,49 +53,49 @@ pd.set_option("display.width", 200)
 print(df[["protocol", "model", "lang", "seed", "alpha", "alpha_centered", "alpha_down4", "eff_rank_centered",
           "rank90_centered", "kl_r10", "kl_r50", "hist_tokens"]].round(3).to_string(index=False))
 
-# Per-(protocol, model) analyses use seed 0 only, so every language contributes one matrix.
+# Per-(protocol, model, n) analyses use seed 0 only, so every language contributes one matrix.
 df0 = df[df.seed == 0]
 
 # Correlation of exponent with resource level
 corr = []
-for (proto, model), g in df0.groupby(["protocol", "model"]):
+for (proto, model, n), g in df0.groupby(["protocol", "model", "n"]):
     if len(g) >= 4:
         for metric in ["alpha", "alpha_centered", "eff_rank_centered", "kl_r10"]:
             rho, p = stats.spearmanr(np.log(g.cc_share_pct), g[metric])
-            corr.append(dict(protocol=proto, model=model, metric=metric, n_lang=len(g), spearman_vs_log_cc=rho, p=p))
+            corr.append(dict(protocol=proto, model=model, n=n, metric=metric, n_lang=len(g), spearman_vs_log_cc=rho, p=p))
 if corr:
     cdf = pd.DataFrame(corr); cdf.to_csv(Path(args.out) / "correlations.csv", index=False)
     print(cdf.round(3).to_string(index=False))
 
 Path(args.figs).mkdir(parents=True, exist_ok=True)
 
-# Spectra per (protocol, model)
-for (proto, model), g in df0.groupby(["protocol", "model"]):
+# Spectra per (protocol, model, n)
+for (proto, model, n), g in df0.groupby(["protocol", "model", "n"]):
     fig, axes = plt.subplots(1, 2, figsize=(10, 4))
     for centered, ax in zip([0, 1], axes):
         for lang in ordered(g.lang):
             r = g[g.lang == lang].iloc[0]
-            s = spectra[(proto, model, lang, 0)][centered]
+            s = spectra[(proto, model, n, lang, 0)][centered]
             a = r.alpha_centered if centered else r.alpha
             ax.loglog(np.arange(1, len(s) + 1), s, color=COLORS[lang], label=f"{lang} (α={a:.2f})")
         ax.set_xlabel("index i"); ax.set_ylabel("σᵢ / √#entries")
         ax.set_title(("column-centered" if centered else "raw") + " extended logit matrix", fontsize=10)
         ax.legend(frameon=False, fontsize=8)
-    fig.suptitle(f"Singular value decay — {model}, {proto}", fontsize=11)
-    fig.tight_layout(); fig.savefig(Path(args.figs) / f"spectra_{slug(proto)}_{slug(model)}.png", dpi=150); plt.close(fig)
+    fig.suptitle(f"Singular value decay — {model}, {proto}, n={n}", fontsize=11)
+    fig.tight_layout(); fig.savefig(Path(args.figs) / f"spectra_{slug(proto)}_{slug(model)}_n{n}.png", dpi=150); plt.close(fig)
 
 # Average KL vs rank
-for (proto, model), g in df0.groupby(["protocol", "model"]):
+for (proto, model, n), g in df0.groupby(["protocol", "model", "n"]):
     fig, ax = plt.subplots(figsize=(5, 4))
     for lang in ordered(g.lang):
-        e = errors[(proto, model, lang, 0)]
+        e = errors[(proto, model, n, lang, 0)]
         ax.loglog([x["rank"] for x in e], [x["kl"] for x in e], "o-", ms=4, color=COLORS[lang], label=lang)
     ax.set_xlabel("rank r"); ax.set_ylabel("avg KL to best rank-r approx.")
-    ax.set_title(f"{model}, {proto}", fontsize=10); ax.legend(frameon=False, fontsize=8)
-    fig.tight_layout(); fig.savefig(Path(args.figs) / f"kl_{slug(proto)}_{slug(model)}.png", dpi=150); plt.close(fig)
+    ax.set_title(f"{model}, {proto}, n={n}", fontsize=10); ax.legend(frameon=False, fontsize=8)
+    fig.tight_layout(); fig.savefig(Path(args.figs) / f"kl_{slug(proto)}_{slug(model)}_n{n}.png", dpi=150); plt.close(fig)
 
 # Exponent vs resource level
-for proto, g in df0.groupby("protocol"):
+for (proto, n), g in df0.groupby(["protocol", "n"]):
     models = sorted(set(g.model))
     fig, axes = plt.subplots(1, 2, figsize=(10, 4), sharex=True)
     for metric, ax in zip(["alpha", "alpha_centered"], axes):
@@ -108,5 +108,5 @@ for proto, g in df0.groupby("protocol"):
                             fontsize=8, color=COLORS[r.lang])
         ax.set_xscale("log"); ax.set_xlabel("Common Crawl share (%)"); ax.set_ylabel(metric)
         ax.legend(frameon=False, fontsize=8)
-    fig.suptitle(f"Power-law exponent vs. language resource level ({proto})", fontsize=11)
-    fig.tight_layout(); fig.savefig(Path(args.figs) / f"alpha_vs_resource_{slug(proto)}.png", dpi=150); plt.close(fig)
+    fig.suptitle(f"Power-law exponent vs. language resource level ({proto}, n={n})", fontsize=11)
+    fig.tight_layout(); fig.savefig(Path(args.figs) / f"alpha_vs_resource_{slug(proto)}_n{n}.png", dpi=150); plt.close(fig)
