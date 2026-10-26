@@ -32,7 +32,56 @@ The completed results revise the pilot interpretation:
 The earlier n=300 pilot remains useful for seed variation and auxiliary measurements. It is no
 longer the sole basis for the main conclusions.
 
-# Setup and analysis
+# Matrix and definitions
+
+## Histories, futures, and selected tokens
+
+A **history** h is a preceding context and a **future** f is a continuation supplied to the
+model. We sample a set H of histories and a separate set F of futures in one language, then
+evaluate every history–future combination. The word *future* denotes an input continuation;
+the measured prediction is the next token **after** that continuation.
+
+For each future f_j, we select k=50 candidate next tokens using the model's distribution after
+f_j alone. Write the selected tokens, in descending probability order, as z_(j,1), …, z_(j,k).
+This selection is fixed across histories, so each column measures how one candidate's score
+changes with preceding context. Candidate sets can differ across futures and models.
+
+Let V be the tokenizer vocabulary, b the model's document prefix, and a_M(z | x) the
+next-token logit for token z after token sequence x. Define the vocabulary-centered score
+
+$$
+\ell_M(z\mid x)
+=a_M(z\mid x)-\frac{1}{|V|}\sum_{v\in V}a_M(v\mid x).
+$$
+
+The **truncated extended logit matrix** is
+
+$$
+L_{i,(j,t)}=\ell_M\!\left(z_{j,t}\mid b\oplus h_i\oplus f_j\right),
+\qquad
+L\in\mathbb{R}^{|H|\times(k|F|)},
+$$
+
+where ⊕ joins token sequences. Rows index histories; columns index (future, selected-token)
+pairs, grouped by future. Each entry is the selected token's score at the final input position.
+Throughout this report, n means |H|=|F|. For example, n=2000
+and k=50 give a 2000 × 100,000 matrix. Prefix handling, tokenization, column ordering, and
+batching are specified in [Appendix A2](APPENDIX.md#a2-matrix-construction).
+
+## Raw and centered matrices
+
+The **raw** matrix L already subtracts the vocabulary mean in the definition above. The
+**centered** matrix additionally removes each column's mean across histories:
+
+$$
+L^{\mathrm{c}}_{i,(j,t)}
+=L_{i,(j,t)}-\frac{1}{|H|}\sum_{i'=1}^{|H|}L_{i',(j,t)}.
+$$
+
+This second operation removes the part of each candidate score shared across histories.
+Raw spectra describe the full score matrix; centered spectra describe variation with history.
+
+# Experimental methods
 
 ## Completed grid
 
@@ -57,37 +106,58 @@ The small models additionally have character and token-matched runs at n=2000. T
 baseline covers the character and token-window protocols at both sizes. All stored matrices are
 float32 arrays; SVD and spectral fitting use float64, independently of forward-pass precision.
 
-## What is measured
+## Sampling and length controls
 
-For each history h and future f, we store the next-token logit after their concatenation, minus
-its vocabulary mean. Columns retain the top 50 tokens selected from f alone, independently of h.
-The resulting matrix has n histories and 50n columns. Singular values are divided by the square
-root of the number of entries. We fit log singular values using an intercept, log(i/n), and
-log((n−i)/n), excluding the first and last singular values, with weighted squared error 1/i.
-The negative coefficient on log(i/n) is α. A second calculation subtracts each column's history
-mean before SVD and is labeled **centered** throughout.
+Wikipedia histories and futures come from separate articles in a seeded article stream. They
+are combined across articles, so h and f are not assumed to form a natural passage. This
+measures the response to a common construction rule in each language. The following controls
+address differences in model-visible length and content:
 
-We also report entropy-based effective rank, the ranks needed for 90% and 99% centered spectral
-energy, and KL after a best rank-r **Frobenius** approximation. The latter KL is computed after
-softmax over the 50 retained tokens for each future; it is in nats and is **not** full-vocabulary
-KL or a KL-optimal low-rank fit. Each summary also contains leading submatrix fits with 2, 4,
-and 8 times fewer entries.
+| protocol | sampling rule | comparison it supports |
+|---|---|---|
+| char (paper) | Split a random 200-character window at a position sampled from 50–200, with nearby word-boundary adjustment where applicable | Equal nominal character budgets across languages |
+| token window | Split a 48-token window at a position sampled from 12–48 using each model's tokenizer | Equal nominal token budgets across languages |
+| char, token-matched | Rescale the character range using each language's tokens-per-character ratio relative to English | Comparable mean token lengths while retaining character-aligned splits |
+| PolyMath (parallel) | Use the same problem IDs, history/future assignment, and relative split fractions across languages | Better control of semantic content |
 
-Length controls are:
-
-- **char (paper):** a random 200-character window split at a sampled 50–200-character position,
-  with boundary snapping where applicable; empty futures are discarded.
-- **token window:** the analogous 12–48-token window using each model's tokenizer; token boundaries
-  need not coincide with character boundaries.
-- **char, token-matched:** rescale the character range using the English token-per-character
-  reference, retaining character-aligned splits. This targets comparable *mean* token length,
-  not identical sample lengths or contents.
-- **PolyMath:** shared problems and split fractions across languages, with disjoint histories and
-  futures. This controls content better than independent Wikipedia samples.
+Empty Wikipedia futures are discarded. PolyMath uses disjoint sets of 250 questions for
+histories and 250 for futures; a history and a future in one matrix entry therefore come from
+different questions. Token matching targets an average length, and token-window cuts can fall
+inside a character. Exact sampling rules and rounding are in
+[Appendix A1](APPENDIX.md#a1-sampling-and-length-controls).
 
 English's token-matched reference is the existing English character matrix. We reuse it for
 presentation, giving 172 report-table rows from 168 actual matrices; those four reused rows are
 marked explicitly and are not independent observations.
+
+## Comparison design and evaluation
+
+Language comparisons hold the checkpoint, protocol, matrix size, k, and seed fixed. We use
+the token-window protocol for the main n=2000 model-size comparison, and compare trained and
+step-0 OLMo-2 1B under both character and token protocols. Parameter count changes together
+with the trained checkpoint; the n=300 versus n=2000 comparison also changes precision and
+sampled inputs. These comparisons describe the tested configurations without isolating a
+single causal factor.
+
+We summarize each raw and centered matrix with singular-value decay exponent α and
+entropy-based effective rank. Larger α means faster fitted decay; effective rank describes
+how broadly the singular values are distributed. Energy ranks give the number of components
+needed to retain 90% or 99% of squared spectral mass. The numerical SVD procedure and exact
+definitions are in [Appendix A3](APPENDIX.md#a3-svd-and-spectral-statistics).
+
+For an operational approximation measure, we truncate the raw matrix's SVD to rank r and
+measure the mean KL divergence from the original predictions. Both distributions are
+renormalized over each future's 50 retained tokens. This is restricted KL in nats, rather than
+full-vocabulary prediction loss; the approximation minimizes Frobenius error, not KL.
+See [Appendix A4](APPENDIX.md#a4-low-rank-approximation-and-restricted-kl).
+
+Resource comparisons use Spearman correlations across languages within each checkpoint,
+protocol, and matrix size. Reported p-values are exploratory and unadjusted. Existing
+20-replicate subsampling estimates cover only the original 72 pilot matrices; n=2000 results
+remain point estimates. Independent seed replication is limited to the OLMo-2 1B token-window
+pilot. Subsampling, size checks, and correlation details are in
+[Appendix A5](APPENDIX.md#a5-uncertainty-and-comparisons); auxiliary measurement procedures
+are in [Appendix A6](APPENDIX.md#a6-auxiliary-measurements).
 
 # Results
 

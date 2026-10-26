@@ -7,6 +7,8 @@ for low-resource languages?
 **Completed results (168 matrices):** [report/REPORT.md](report/REPORT.md)
 updated 2026-10-24. The grid includes n=2000 Wikipedia matrices,
 OLMo-2 7B and Qwen3-8B-Base, and the OLMo-2 1B step-0 baseline.
+The report defines the matrix and experimental methods; numerical and implementation details
+are in the [appendix](report/APPENDIX.md).
 
 - **English has the smallest raw α in all four trained models at n=2000 under the token-window
   protocol.** The gap shrinks relative to the pilot; centered α can give a different ordering.
@@ -127,6 +129,7 @@ colab.ipynb              the whole workflow as a notebook (Colab or local)
 proposal.pdf             the project proposal
 report/
   REPORT.md              updated report: full grid, controls, limitations, supplementary checks
+  APPENDIX.md            sampling rules, matrix construction, SVD, metrics, and uncertainty
   figures/main/          main-text figures (α by protocol, α vs. competence, hidden vs. logit rank)
   figures/supp/          design-decision figures (precision, n, k, length control)
 configs/
