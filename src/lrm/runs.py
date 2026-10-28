@@ -14,6 +14,7 @@ PAPER_CHARS = (50, 200)  # Golowich et al. (2025), App. A.1.2
 
 
 def run_tag(meta):
+    # Combine experiment settings into a filename that identifies the saved matrix.
     model = meta["model"].replace("@", "-")
     if meta["source"] == "polymath":
         length = "parallel"
@@ -54,6 +55,7 @@ def tokens_per_char(meta):
 def token_matched_range(model, lang, ref_lang, seed=0, directory=MATRIX_DIR):
     """Character range for `lang` whose mean token length matches `ref_lang` under the paper's
     50-200 character protocol, using the tokens-per-character ratios of existing char-protocol runs."""
+    # Compare tokens per character in existing runs to adjust the target language’s character window.
     tpc = {}
     for meta, _ in load_runs(directory):
         if (meta["model"] == model and meta["protocol"] == "char (paper)" and meta["seed"] == seed

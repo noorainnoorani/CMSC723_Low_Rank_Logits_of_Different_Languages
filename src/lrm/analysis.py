@@ -17,6 +17,7 @@ def fit_power_law(s):
     The largest singular value is excluded and the second covariate absorbs the drop-off at the tail.
     Returns (alpha, beta, c).
     """
+    # For weighted least squares, multiply both the design matrix and target by the square root of the weights.
     n = len(s)
     i = np.arange(2, n)
     y = np.log(s[1:n - 1])
@@ -48,8 +49,10 @@ def energy_rank(s, frac):
 def low_rank_errors(M, k, ranks):
     """Average KL (Def. 3.1, restricted to the k selected tokens) and relative Frobenius error
     of the best rank-r approximation, for each r in ranks."""
+    # Compute the SVD once and use its first r components for each rank-r approximation.
     U, s, Vt = np.linalg.svd(M.astype(np.float64), full_matrices=False)
     nH = M.shape[0]
+    # For KL, normalize probabilities over the selected k tokens for each future.
     P = _log_softmax(M.reshape(nH, -1, k))
     norm = np.linalg.norm(M)
     out = []
@@ -71,6 +74,7 @@ def _log_softmax(x):
 def summarize(M, n_fut, k, ranks=(1, 2, 5, 10, 20, 50, 100, 200)):
     s = normalized_sv(M)
     alpha, beta, _ = fit_power_law(s)
+    # Subtract the history mean of each column to remove the history-independent component.
     Mc = M - M.mean(0, keepdims=True)  # remove the history-independent component
     sc = normalized_sv(Mc)
     alpha_c, _, _ = fit_power_law(sc)
@@ -93,6 +97,7 @@ def summarize(M, n_fut, k, ranks=(1, 2, 5, 10, 20, 50, 100, 200)):
 def subsample_stats(M, n_hist, n_fut, k, reps=20, seed=0):
     """Refit on random |H|/sqrt(2) x |F|/sqrt(2) submatrices (half the entries) to gauge sampling spread.
     Returns a list of dicts with alpha, alpha_centered and eff_rank_centered per replicate."""
+    # Select each future together with all of its k columns.
     M = M.reshape(n_hist, n_fut, k)
     m = int(round(n_hist / np.sqrt(2)))
     mf = int(round(n_fut / np.sqrt(2)))

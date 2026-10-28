@@ -24,6 +24,7 @@ def load_measurement(name):
 
 def alpha_by_protocol(table, n=2000):
     """α by protocol at a fixed n. Error bars appear only where matching subsampling exists."""
+    # Compare languages and sampling protocols side by side for each model.
     markers = dict(zip(PROTOCOLS, ["o", "s", "D", "o", "s"]))
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.2), sharey=True)
     for ax, model in zip(axes, MODELS):
@@ -91,6 +92,7 @@ ALL_MODELS = ["olmo2-1b", "olmo2-7b", "qwen3-0.6b", "qwen3-8b"]
 def scale_and_model_size(table):
     """Separate n and model comparisons, holding protocol fixed to the token window."""
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
+    # Compare matrix sizes on the left and models on the right, using alpha for each language.
     x = np.arange(len(WIKI_LANGS))
     for model, color in [("olmo2-1b", INK), ("qwen3-0.6b", MUTED)]:
         for n, marker, style in [(300, "o", "--"), (2000, "s", "-")]:

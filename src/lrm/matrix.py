@@ -6,6 +6,7 @@ from tqdm import tqdm
 
 def _length_batches(lengths, max_tokens, max_batch):
     """Indices sorted by length, grouped so that batch_size * max_length <= max_tokens."""
+    # Group similar lengths to reduce padding; an individually oversized sequence is returned alone.
     batch, cur_max = [], 0
     for idx in np.argsort(lengths):
         new_max = max(cur_max, lengths[idx])
@@ -20,6 +21,7 @@ def _length_batches(lengths, max_tokens, max_batch):
 
 def future_topk(lm, fut_ids, k, max_tokens=8192, max_batch=64):
     """For each future f, the k most likely next tokens after f alone (independent of any history)."""
+    # Select column tokens from each future alone, independent of the history.
     seqs = [lm.prefix + f for f in fut_ids]
     out = [None] * len(seqs)
     for b in _length_batches([len(s) for s in seqs], max_tokens, max_batch):
@@ -40,8 +42,10 @@ def extended_logit_matrix(lm, hist_ids, fut_ids, k, topk=None, max_chunk=64, chu
         topk = future_topk(lm, fut_ids, k)
     torch.cuda.empty_cache()
     nH, nF = len(hist_ids), len(fut_ids)
+    # Rows represent histories; columns represent (future, selected token). Flatten the last two axes below.
     M = np.zeros((nH, nF, k), dtype=np.float32)
     topk_dev = topk.to(lm.device)
+    # Process futures in length order, then write results back in their original order.
     fut_order = np.argsort([len(f) for f in fut_ids])
     for hi in tqdm(range(nH), desc=f"L[{nH}x{nF}x{k}]", mininterval=10):
         lh, i = len(hist_ids[hi]) + len(lm.prefix), 0

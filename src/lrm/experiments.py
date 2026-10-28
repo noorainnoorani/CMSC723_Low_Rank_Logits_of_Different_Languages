@@ -32,6 +32,7 @@ def settings(model, lang, source="wikipedia", n_hist=300, n_fut=300, k=50, l_min
 
 def _sample(lm, s):
     """(history texts, future texts, history ids, future ids) for a run's source and protocol."""
+    # For token windows, sample IDs directly and decode them to record character lengths.
     if s["units"] == "tokens":
         hist_ids, fut_ids = wikipedia_token_histories_futures(
             s["lang"], lm.encode, s["n_hist"], s["n_fut"], s["l_min"], s["l_max"], seed=s["seed"])
@@ -53,6 +54,7 @@ def build(model, lang, lm=None, chunk_tokens=6000, max_chunk=64, out=MATRIX_DIR,
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     s, tag = settings(model, lang, out=out, **kwargs)
+    # Skip expensive inference when a matrix for the same settings already exists.
     if (out / f"{tag}.npy").exists():
         print("exists", tag)
         return tag
@@ -63,6 +65,7 @@ def build(model, lang, lm=None, chunk_tokens=6000, max_chunk=64, out=MATRIX_DIR,
     M, topk = extended_logit_matrix(lm, hist_ids, fut_ids, s["k"], max_chunk=max_chunk, chunk_tokens=chunk_tokens)
     elapsed = time.time() - t0
     np.save(out / f"{tag}.npy", M)
+    # Save settings, sample lengths, and column token IDs for later analysis.
     meta = dict(s, tag=tag, seconds=elapsed, vocab_size=lm.vocab_size,
                 hist_tokens=[len(h) for h in hist_ids], fut_tokens=[len(f) for f in fut_ids],
                 hist_chars_actual=[len(h) for h in hist], fut_chars_actual=[len(f) for f in fut],
@@ -75,6 +78,7 @@ def build(model, lang, lm=None, chunk_tokens=6000, max_chunk=64, out=MATRIX_DIR,
 
 def _stage_runs(stage):
     """Keyword arguments of `build` for every run in a stage of configs/experiments.yaml."""
+    # Expand each stage into combinations of model, language, and sampling protocol.
     c = CONFIG
     common = dict(n_hist=c["n"], n_fut=c["n"], k=c["k"])
     window = dict(units="tokens", l_min=c["token_window"][0], l_max=c["token_window"][1])
@@ -102,6 +106,7 @@ STAGES = ("paper", "tokwindow", "tokmatched", "untrained", "polymath", "replicat
 
 def run_stages(stages=STAGES, dtype="float32", chunk_tokens=6000, out=MATRIX_DIR):
     """Build every missing run of the given stages, loading each model once per stage."""
+    # Group runs by model and load it only when at least one matrix is missing.
     for stage in stages:
         print(f"== stage {stage}")
         runs = _stage_runs(stage)

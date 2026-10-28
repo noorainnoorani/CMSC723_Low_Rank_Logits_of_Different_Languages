@@ -15,6 +15,7 @@ class LM:
         # "name@revision" selects a checkpoint branch, e.g. "olmo2-1b@stage1-step0-tokens0B".
         # prefix="separator": BOS (or EOS) before every sequence; "default": the special tokens the
         # tokenizer itself adds (used by the paper reproduction, lrm.reproduction).
+        # Resolve the model alias and revision; a local path is loaded without network access.
         base_name, _, revision = name.partition("@")
         path = str(model_path) if model_path is not None else MODELS.get(base_name, base_name)
         self.name = name
@@ -27,8 +28,10 @@ class LM:
         # State-space models cannot continue a replicated cache with several tokens; they recompute.
         self.recurrent = "mamba" in self.model.config.model_type
         self.softcap = getattr(self.model.config, "final_logit_softcapping", None)
+        # Separate the model body and output head to compute logits only for the final hidden state.
         self.base = getattr(self.model, self.model.base_model_prefix)
         self.head = self.model.get_output_embeddings()
+        # Use either the tokenizer’s default special tokens or BOS/EOS as a document separator.
         if prefix == "default":
             with_special = self.tok("a b")["input_ids"]
             plain = self.tok("a b", add_special_tokens=False)["input_ids"]
@@ -47,6 +50,7 @@ class LM:
 
     def _pad(self, seqs):
         """Right-pad token lists; returns ids, attention mask and lengths on the model device."""
+        # Right-pad the sequences and retain their original lengths to locate the last token.
         lens = torch.tensor([len(s) for s in seqs], device=self.device)
         ids = torch.full((len(seqs), int(lens.max())), self.pad_id, dtype=torch.long)
         mask = torch.zeros_like(ids)
@@ -58,6 +62,7 @@ class LM:
     def _center(self, h_last):
         """Mean-centered logits L[z|y] = logits - mean(logits) (log-softmax only shifts by a constant)."""
         logits = self.head(h_last.to(self.head.weight.dtype)).float()
+        # Apply the model’s output softcap when present, matching its normal forward pass.
         if self.softcap:
             logits = self.softcap * torch.tanh(logits / self.softcap)
         # Drop padded (untrained) vocabulary rows so the mean runs over the real token set Sigma.
@@ -75,11 +80,14 @@ class LM:
     def centered_logits_shared_prefix(self, prefix, conts):
         """centered_logits([prefix + c for c in conts]), encoding the shared prefix only once:
         its KV cache is replicated across the batch of continuations."""
+        # State-space models recompute each sequence because their cache cannot be shared this way.
         if self.recurrent:
             return self.centered_logits([prefix + c for c in conts])
+        # Compute the common prefix once and replicate its KV cache for each continuation.
         cache = self.base(input_ids=torch.tensor([prefix], device=self.device), use_cache=True).past_key_values
         cache.batch_repeat_interleave(len(conts))
         ids, mask, lens = self._pad(conts)
+        # The attention mask covers both the cached prefix and the new continuation.
         full_mask = torch.cat([torch.ones((len(conts), len(prefix)), dtype=mask.dtype, device=self.device), mask], 1)
         h = self.base(input_ids=ids, attention_mask=full_mask, past_key_values=cache, use_cache=True).last_hidden_state
         return self._center(h[torch.arange(len(conts), device=self.device), lens - 1])

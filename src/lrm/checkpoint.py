@@ -15,6 +15,7 @@ import numpy as np
 
 def atomic_json(path, value):
     path = Path(path)
+    # Flush the temporary file before replacing the destination so partial JSON is never published.
     tmp = path.with_name(path.name + f".tmp.{os.getpid()}")
     with tmp.open("w") as f:
         json.dump(value, f)
@@ -44,6 +45,7 @@ class MatrixCheckpoint:
         self.last_save = time.monotonic()
         self.started = time.monotonic()
         self.previous_seconds = 0
+        # Track the number of consecutively saved futures from the start of each history row.
         self.filled = np.zeros(self.shape[0], dtype=np.int64)
         if self.progress_path.exists():
             state = json.loads(self.progress_path.read_text())
@@ -90,6 +92,7 @@ class MatrixCheckpoint:
         now = time.monotonic()
         if not self.dirty or (not force and now - self.last_save < self.interval):
             return False
+        # Persist matrix data before progress; the reverse order could mark unsaved cells as complete.
         self.matrix.flush()
         with self.path.open("rb") as f:
             os.fsync(f.fileno())
@@ -138,6 +141,7 @@ def spectral_summary(matrix, device="cuda", block_columns=4096):
 
     started = time.monotonic()
     n, cols = matrix.shape
+    # Accumulate M Mᵀ by column blocks to obtain the spectrum without loading the full matrix onto the GPU.
     gram = torch.zeros((n, n), dtype=torch.float64, device=device)
     with torch.no_grad():
         for start in range(0, cols, block_columns):
@@ -147,6 +151,7 @@ def spectral_summary(matrix, device="cuda", block_columns=4096):
             del block
         raw_energy = float(gram.diagonal().sum())
         mean = gram.mean(0)
+        # Apply centering along the history axis directly to the Gram matrix (H G H).
         centered = gram - mean[None, :] - mean[:, None] + mean.mean()
         centered_energy = float(centered.diagonal().sum())
         out = dict(shape=[n, cols], method="full float64 Gram eigenspectrum",

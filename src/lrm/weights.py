@@ -16,6 +16,7 @@ def verify_weights(path, expected_size=None, expected_sha256=None):
     with safe_open(path, framework="pt", device="cpu") as tensors:
         if not list(tensors.keys()):
             raise ValueError(f"{path.name}: no tensors")
+    # Compute SHA256 in blocks without loading the entire weights file into memory.
     digest = hashlib.sha256()
     with path.open("rb") as f:
         for block in iter(lambda: f.read(8 * 1024 * 1024), b""):
@@ -33,6 +34,7 @@ def prepare_weights(repo, destination, cache_dir, revision=None):
     destination.mkdir(parents=True, exist_ok=True)
     marker = destination / "model_verified.json"
     with (destination / "prepare.lock").open("a+") as lock:
+        # Lock the destination so multiple processes cannot update it concurrently.
         fcntl.flock(lock, fcntl.LOCK_EX)
         if marker.exists():
             saved = json.loads(marker.read_text())
@@ -50,6 +52,7 @@ def prepare_weights(repo, destination, cache_dir, revision=None):
                 revision = saved["revision"]
 
         info = HfApi().model_info(repo, revision=revision, files_metadata=True)
+        # Pin the revision so a branch update during download cannot change the selected files.
         pinned = info.sha
         patterns = ["*.json", "*.txt", "*.model", "*.safetensors"]
         print(f"download model {repo}@{pinned} to {destination}", flush=True)
@@ -78,5 +81,6 @@ def prepare_weights(repo, destination, cache_dir, revision=None):
                     print(f"invalid {name}: {error}; force re-download", flush=True)
                     hf_hub_download(repo_id=repo, filename=name, revision=pinned,
                                     local_dir=str(destination), cache_dir=str(cache_dir), force_download=True)
+        # Write the reuse marker only after all shards pass verification.
         atomic_json(marker, dict(repo=repo, revision=pinned, files=verified))
         return destination

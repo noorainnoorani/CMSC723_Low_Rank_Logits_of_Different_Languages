@@ -64,6 +64,7 @@ def paper_histories_futures(n, l_min=50, l_max=200, seed=0):
     """App. A.1.1: 2n distinct random documents of >= l_max characters; a uniformly random window of
     l_max characters each; l ~ Unif{l_min..l_max}. Histories are window[:l] (rounded to a word),
     futures window[l:]. Returns (histories, futures, stats); zero-length futures are dropped."""
+    # First sample eligible document indices by length; on the second pass retain only selected texts.
     lengths = np.fromiter((len(t) for t in iter_wiki()), dtype=np.int64)
     eligible = np.flatnonzero(lengths >= l_max)
     rng = np.random.default_rng(seed)
@@ -73,6 +74,7 @@ def paper_histories_futures(n, l_min=50, l_max=200, seed=0):
     for d, t in enumerate(iter_wiki()):
         if d in role:
             docs[role[d]] = t
+    # Use the first half of the documents for histories and the second half for futures, sampling a window from each.
     cut = random.Random(seed)
     hist, fut = [], []
     for i, t in enumerate(docs):
@@ -161,6 +163,7 @@ def _resident_matrix(blocks, nH, nF, k, device):
     except torch.OutOfMemoryError:
         torch.cuda.empty_cache()
         return None
+    # Overlap disk reads for the next block with GPU transfer of the current block.
     q = queue.Queue(maxsize=2)
 
     def reader():
@@ -199,6 +202,7 @@ def analyze(model, device="cuda", chunk_futures=64, lowrank=True):
 
         def columns(rows, f0, f1):
             return torch.from_numpy(read_columns(blocks, rows, f0, f1)).to(device)
+    # Accumulate future columns in order, saving the Gram matrix when each downsized width is reached.
     sizes = {i: downsized_shape(nH, nF, i) for i in DOWNSIZE}
     cuts = sorted({nf for _, nf in sizes.values()})
     gram = torch.zeros((nH, nH), dtype=torch.float64, device=device)
@@ -224,6 +228,7 @@ def analyze(model, device="cuda", chunk_futures=64, lowrank=True):
             s = (evals.clamp_min(0).sqrt() / np.sqrt(nh * nf * k)).cpu().numpy()
             alpha, beta, c = fit_power_law_paper(s)
             ranks = [r for r in KL_RANKS if r < nh]
+            # Gram eigenvectors are left singular vectors, so U Uᵀ M gives a low-rank approximation.
             U = evecs[:, :max(ranks)].float()
             kl = {r: 0.0 for r in ranks}
             kl_rank1_baseline = 0.0
@@ -234,6 +239,7 @@ def analyze(model, device="cuda", chunk_futures=64, lowrank=True):
                 L = x.view(nh, g1 - g0, k)
                 for r in ranks:
                     kl[r] += _kl_rows(L, (U[:, :r] @ proj[:r]).view(nh, g1 - g0, k))
+                # Also measure KL against the future-only logits as a history-independent baseline.
                 kl_rank1_baseline += _kl_rows(L, topk_vals[g0:g1].expand(nh, -1, -1))
             entry = dict(shape=[nh, nf * k], alpha=float(alpha), beta=float(beta), intercept=float(c),
                          alpha_repo_fit=float(fit_power_law(s)[0]), sv=s.tolist(),

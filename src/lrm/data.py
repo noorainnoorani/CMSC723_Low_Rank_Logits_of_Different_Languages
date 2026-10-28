@@ -25,6 +25,7 @@ def stream_wikipedia(lang, seed=0):
 
 def iter_wikipedia(lang, seed=0):
     """Same order as stream_wikipedia, read from the local pool written by scripts/prepare.py if present."""
+    # Prefer the prepared local pool; stream the dataset when no pool is available.
     path = wikipedia_pool_path(lang, seed)
     if not path.exists():
         yield from stream_wikipedia(lang, seed)
@@ -39,6 +40,7 @@ def window_split(text, l_min, l_max, rng, snap=True):
     """Golowich et al. (2025, App. A.1.1): take a random contiguous window of l_max characters,
     draw l ~ Unif[l_min, l_max], and split it into prefix window[:l] and suffix window[l:].
     The split point is rounded to the nearest word boundary when the script uses spaces."""
+    # Normalize whitespace, choose a character window, and snap the split to a word boundary when possible.
     text = re.sub(r"\s+", " ", text).strip()
     if len(text) < l_max:
         return None
@@ -63,6 +65,7 @@ def window_split(text, l_min, l_max, rng, snap=True):
 def split_histories_futures(texts, n_hist, n_fut, l_min, l_max, seed):
     """Histories are prefixes from one half of the texts, futures are suffixes from the other half."""
     rng = random.Random(seed)
+    # Assign each text to either the history set or the future set, never both.
     hist, fut = [], []
     for t in texts:
         if len(hist) >= n_hist and len(fut) >= n_fut:
@@ -115,6 +118,7 @@ def load_polymath(lang):
 
 
 def _split_at_fraction(text, frac, snap=True):
+    # Use the same fractional cut across languages, snapping to a nearby word boundary when possible.
     l = int(round(frac * len(text)))
     if snap:
         spaces = [m.start() for m in re.finditer(" ", text)]
@@ -164,6 +168,7 @@ def wikipedia_token_histories_futures(lang, encode, n_hist, n_fut, l_min, l_max,
         if len(t) < min_article_chars:
             continue
         t = re.sub(r"\s+", " ", t).strip()
+        # Limit tokenization of long articles by first selecting at most 3000 characters.
         s = rng.randrange(0, max(1, len(t) - 3000))
         r = token_window_split(encode(t[s:s + 3000]), l_min, l_max, rng)
         if r is None:
