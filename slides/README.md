@@ -1,11 +1,11 @@
-# 発表資料
+# Presentation slides
 
-`presentation.md` は Marp のスライドです。VS Code の Marp 拡張でプレビューし、PDF などにエクスポートできます。既存の結果図を `../report/figures/` と `../results/figures/` から参照するため、フォルダごと移動するときは参照先も含めてください。
+`presentation.md` is a Marp slide deck. Preview it with the Marp extension for VS Code and export it to PDF or other formats. The deck references figures in `../report/figures/` and `../results/figures/`, so include those files if you move the slides.
 
-`figures/matrix-workflow.drawio.svg` は draw.io の編集データを埋め込んだ SVG です。diagrams.net や対応する VS Code 拡張で開いて編集できます。SVG として直接表示している図と編集データは同じ内容ですが、編集・保存後の表示はエディタの SVG 書き出しに従います。
+`figures/matrix-workflow.drawio.svg` is an SVG with embedded draw.io editing data. Open it in diagrams.net or a compatible VS Code extension to edit it. The displayed SVG and embedded diagram describe the same workflow; after editing and saving, its appearance follows the editor's SVG export.
 
-## GitHub Actions で PDF を生成
+## Generate a PDF with GitHub Actions
 
-スライド、参照する図、またはワークフローの変更を push / pull request すると、`Build slides PDF` が `slides/presentation.pdf` を生成します。デフォルトブランチへの push と、デフォルトブランチでの手動実行では、PDF に差分があれば GitHub Actions が自動でコミット・push します。PDF の変更だけではワークフローを再実行しません。
+A push or pull request changing the slides, referenced figures, or workflow runs `Build slides PDF` and generates `slides/presentation.pdf`. On pushes to the default branch and manual runs on the default branch, GitHub Actions commits and pushes the PDF if it has changed. Changes to the PDF alone do not trigger another run.
 
-pull request とその他のブランチでは自動コミットせず、生成した PDF を **Actions → Build slides PDF → 実行結果 → Artifacts → presentation-pdf** からダウンロードできます。自動 push には Actions の書き込み権限と、デフォルトブランチへの push を許可する設定が必要です。ワークフローとスライド・参照画像をリポジトリに push した後に利用できます。
+For pull requests and other branches, the workflow does not commit the PDF. Download it from **Actions → Build slides PDF → workflow run → Artifacts → presentation-pdf**. Automatic pushes require Actions write permission and a branch protection configuration that permits the push. Push the workflow, slides, and referenced figures to the repository to enable it.
