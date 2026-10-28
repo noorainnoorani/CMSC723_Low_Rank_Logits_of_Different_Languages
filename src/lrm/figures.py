@@ -11,7 +11,6 @@ from .style import COLORS, INK, MUTED, plt
 
 MODELS = ["olmo2-1b", "qwen3-0.6b"]
 WIKI_LANGS = ["en", "zh", "ja", "sw", "km", "te"]
-PROTOCOLS = ["char (paper)", "token window", "char, token-matched", "char (paper) · untrained", "token window · untrained"]
 
 
 def load_table():
@@ -23,31 +22,34 @@ def load_measurement(name):
 
 
 def alpha_by_protocol(table, n=2000):
-    """α by protocol at a fixed n. Error bars appear only where matching subsampling exists."""
-    # Compare languages and sampling protocols side by side for each model.
-    markers = dict(zip(PROTOCOLS, ["o", "s", "D", "o", "s"]))
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.2), sharey=True)
-    for ax, model in zip(axes, MODELS):
-        d = table[(table.base_model == model) & (table.n == n) & (table.seed == 0) & table.protocol.isin(PROTOCOLS)]
-        langs = [l for l in WIKI_LANGS if l in set(d.lang)]
-        present = [p for p in PROTOCOLS if p in set(d.protocol)]
-        w = 0.8 / max(1, len(present))
-        for j, p in enumerate(present):
-            dp = d[d.protocol == p].set_index("lang")
-            xs = [i - 0.4 + w * (j + 0.5) for i, l in enumerate(langs) if l in dp.index]
-            ls = [l for l in langs if l in dp.index]
-            untrained = "untrained" in p
-            color = MUTED if untrained else INK
-            ax.errorbar(xs, dp.loc[ls, "alpha"], yerr=dp.loc[ls, "alpha_sub_sd"], fmt=markers[p], ms=7, color=color,
-                        mfc="white" if (untrained or j % 2) else color, capsize=2, lw=1, label=p)
-        ax.set_xticks(range(len(langs)), langs)
-        ax.axhline(0.5, color=MUTED, lw=1, ls="--")
-        ax.set_title(model, fontsize=10)
-        ax.set_ylabel("power-law exponent α")
-    handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, frameon=False, fontsize=8, loc="lower center", ncol=3)
-    fig.suptitle(f"Singular-value decay by language and protocol (Wikipedia, n = {n}, k = 50)", fontsize=11)
-    fig.tight_layout(rect=(0, 0.12, 1, 0.96))
+    """Show token counts and α gaps under two sampling rules for OLMo-2 1B."""
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.1), sharex=True)
+    d = table[(table.model == "olmo2-1b") & (table.n == n) & (table.seed == 0)]
+    char = d[d.protocol == "char (paper)"].set_index("lang").loc[WIKI_LANGS]
+    token = d[d.protocol == "token window"].set_index("lang").loc[WIKI_LANGS]
+    char_tokens = char.hist_tokens + char.fut_tokens
+    char_gap = char.alpha - char.loc["en", "alpha"]
+    token_gap = token.alpha - token.loc["en", "alpha"]
+    positions = np.arange(len(WIKI_LANGS))
+    axes[0].bar(positions, char_tokens, color="#245997", width=0.6)
+    axes[1].bar(positions - 0.18, char_gap, width=0.32, color="#245997")
+    axes[1].bar(positions + 0.18, token_gap, width=0.32, color="#d16b35")
+    for ax, title, ylabel in zip(
+        axes,
+        ["Character-window input length", f"Gap in α vs. English\nEnglish α: {char.loc['en', 'alpha']:.3f} (char), {token.loc['en', 'alpha']:.3f} (token)"],
+        ["Mean history + future tokens", "α(language) − α(English)"],
+    ):
+        ax.set_xticks(positions, WIKI_LANGS)
+        ax.grid(axis="y", color="#dce2e8")
+        ax.set_title(title, fontsize=13, weight="bold")
+        ax.set_ylabel(ylabel, fontsize=12)
+        ax.tick_params(labelsize=12)
+        ax.spines[["top", "right"]].set_visible(False)
+    from matplotlib.patches import Patch
+    fig.legend(handles=[Patch(color="#245997", label="200-character window"),
+                        Patch(color="#d16b35", label="48-token window")],
+               loc="lower center", ncol=2, frameon=False, fontsize=12)
+    fig.tight_layout(rect=(0, 0.1, 1, 1))
     return fig
 
 

@@ -163,7 +163,12 @@ are in [Appendix A6](APPENDIX.md#a6-auxiliary-measurements).
 
 ## 1. Length controls at n=2000
 
-![Raw α under the length protocols for the small models, n=2000, seed 0. These are point estimates; n=300 subsampling SDs are not reused.](figures/main/fig1_alpha_by_protocol.png)
+![OLMo-2 1B: mean combined history and future token counts under character windows, and raw α differences from English under character and token windows, n=2000, seed 0. Bars compare protocols within each language; they are point estimates.](figures/main/fig1_alpha_by_protocol.png)
+
+The token-window range was chosen to approximate English's token lengths under the character
+protocol. For OLMo-2 1B, mean history plus mean future lengths are 48.8 and 48.3 tokens,
+respectively. The English α difference in the right panel is zero by definition for both
+protocols; the English raw α values themselves differ (0.527 and 0.521).
 
 
 | model | protocol | en | zh | ja | sw | km | te |

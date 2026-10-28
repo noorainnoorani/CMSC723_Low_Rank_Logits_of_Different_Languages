@@ -35,6 +35,7 @@ Golowich, Liu & Shetty (2025) / Our experiments
 - Is there low-dimensional structure in predictions **after different continuations**, beyond single-token predictions?
 - Collect predictions for different histories into a matrix; analyze its spectrum and low-rank approximations
 - Approximate low-rank structure appears across multiple models and datasets
+- In the paper's OLMo-1B experiment, the untrained checkpoint has slower decay; low-rank structure emerges during pretraining
 - The paper also explores generation using linear combinations of predictions from unrelated histories
 
 <span class="small">Source: Golowich, Liu & Shetty, [Sequences of Logits Reveal the Low Rank Structure of Language Models](https://arxiv.org/abs/2510.24966), 2025, §1–3.</span>
@@ -69,7 +70,10 @@ Golowich, Liu & Shetty (2025) / Our experiments
 
 # Extended logit matrix: rows, columns and top-k
 
-Each cell is the vocabulary-centered next-token logit $L_{h,(f,z)}=\ell(z\mid h\oplus f)$.
+Each cell is the vocabulary-centered next-token logit:
+
+$$L_{h,(f,z)}=\ell(z\mid h\oplus f),\qquad
+\ell(z\mid x)=\log P(z\mid x)-\frac{1}{|V|}\sum_{v\in V}\log P(v\mid x).$$
 
 | **History ↓ / Future + next token →** | **$f_1$, $z_{1,1}$** | **$f_1$, $z_{1,2}$** | **…** | **$f_2$, $z_{2,1}$** | **…** |
 | --- | --- | --- | --- | --- | --- |
@@ -80,8 +84,6 @@ Each cell is the vocabulary-centered next-token logit $L_{h,(f,z)}=\ell(z\mid h\
 - **One row = one history** $h_i$; **one column = one pair** $(f_j, z_{j,t})$
 - For each future $f_j$ alone, select its **top 50 next tokens**; use the same tokens for every history
 - A cell scores that token **after the combined input** $h_i\oplus f_j$
-
-<span class="small">Example: $n=2000$ histories × 2000 futures × 50 tokens gives a matrix of 2000 rows × 100,000 columns. Token sets may differ between futures.</span>
 
 ---
 
@@ -190,20 +192,30 @@ Append $z$ to $g$ and repeat. $h_*$ is the target; $h_i$ are unrelated basis his
 
 ---
 
-# Our experiments: comparison controls
+# Our experiments: configurations
 
-| Protocol / measurement | What it controls or compares | Results |
-| --- | --- | --- |
-| char | Character windows following the original paper | 1, 3, 7 |
-| token window | 48-token window per model, split at 12–48 tokens | 1–5 |
-| token-matched | Character windows adjusted to match mean English token length | 1 |
-| PolyMath + encoding cost | Shared questions and model-specific encoding cost | 6 |
-| step 0 | Differences before training | 3 |
-| SVD, rank and KL | Spectral decay and approximation quality | 1–5 |
-| hidden-state geometry | Hidden vs. logit effective rank, $n=300$ | 7 |
-| resource proxy | Common Crawl language share | 5 |
+| Configuration | Values |
+| --- | --- |
+| Model / checkpoint | OLMo-2 and Qwen3; trained or OLMo step 0 |
+| Dataset / language | Wikipedia: 6 languages; PolyMath: 7 languages |
+| Sampling protocol | Character, token, token-matched, or PolyMath |
+| Matrix size | $n=300$ or $2000$ for Wikipedia; $250$ for PolyMath |
+| Selected tokens | $k=50$ per future |
+| Seed | 0 for main results; 1–2 for OLMo token-window pilot |
+| Forward precision | fp32 or bf16 depending on run |
 
 <span class="small">Wikipedia uses a seeded shuffled document stream (buffer 10,000); each document contributes a history or a future. PolyMath histories and futures come from different questions. Details: report/APPENDIX.md A1.</span>
+
+---
+
+# PolyMath: sampling parallel questions
+
+- Use the same question IDs and history/future assignment across languages.
+- Split each question at the same **relative position** across languages, with a nearby word-boundary adjustment where applicable.
+- Take histories and futures from **different questions**: 250 histories and 250 futures per language.
+- Combine every history with every future to construct the matrix.
+
+<span class="small">Parallel question IDs control content across languages; history–future pairs are not continuous passages. See [Appendix A1](APPENDIX.md#a1-sampling-and-length-controls).</span>
 
 ---
 
@@ -227,7 +239,7 @@ compare_conditions_and_plot()  # report scripts
 
 ---
 
-# What do the sampled inputs look like?
+# What do the Wikipedia samples look like?
 
 <!-- _class: sample-inputs -->
 
@@ -251,36 +263,18 @@ section.sample-inputs th, section.sample-inputs td { padding: 6px 7px; }
 
 ---
 
-# Result 1: how to read the figure
+# Result 1: token windows reduce some language gaps
 
 <div class="figure">
 
-![height:305px](figures/main/fig1_alpha_by_protocol.png)
+![height:330px](figures/main/fig1_alpha_by_protocol.png)
 
 </div>
 
-<span class="small">**Left:** OLMo-2 1B; **right:** Qwen3-0.6B. Each group on the x-axis is a language; the y-axis is raw α (higher = faster singular-value decay).</span>
+- English α is **0.527** (characters) and **0.521** (tokens). The Telugu gap falls from **0.149** to **0.062**.
+- The α gap does not shrink for every language; token length alone does not explain all differences.
 
-<span class="small">**Trained:** ● character window · □ token window · ◆ character window adjusted to match English mean token length. **Gray outline:** untrained step 0, available only for OLMo; there is no untrained token-matched run.</span>
-
-<span class="small">The dashed line marks α = 0.5. Points are horizontally offset to avoid overlap; each is a single $n=2000$ estimate, not an error bar.</span>
-
----
-
-# Result 1: what changes with length controls?
-
-**Example: OLMo-2 1B, English vs. Telugu**
-
-| Input length protocol | English α | Telugu α | Difference |
-| --- | ---: | ---: | ---: |
-| Character window ● | 0.527 | 0.676 | 0.149 |
-| Token window □ | 0.521 | 0.583 | 0.062 |
-| Token-matched characters ◆ | 0.527 | 0.628 | 0.101 |
-
-- Equal token windows **reduce the English–Telugu gap**; token-matched characters retain more of it.
-- The measured difference depends on how the input is sampled; this comparison does not isolate a single cause.
-
-<span class="small">$n=2000$, seed 0; English's token-matched value reuses its character-window matrix.</span>
+<span class="small">OLMo-2 1B, Wikipedia, $n=2000$, seed 0. Bars show mean history tokens + mean future tokens; token-window sums are about 48 for every language. English α gap is zero by definition. Protocols sample different text, so this is not an isolated causal effect.</span>
 
 ---
 
@@ -309,8 +303,9 @@ section.sample-inputs th, section.sample-inputs td { padding: 6px 7px; }
 
 <span class="small">**Axes:** language vs. raw α. **Left:** character windows; **right:** token windows. Black circles = trained OLMo-2 1B; gray squares = the same architecture at step 0.</span>
 
-- Khmer and Telugu already have higher α than the other four languages at step 0 under both controls.
-- The difference is consistent with input or tokenizer effects, but the baseline does not isolate a cause.
+- Khmer and Telugu already have higher α **before training**, under both length controls.
+- In the $n=300$ character-window samples, OLMo uses **5,136 English token types**, versus **1,106 Khmer** and **492 Telugu**.
+- Repeated token patterns are a plausible contributor to fast decay; these observations do not isolate the tokenizer as the cause.
 
 ---
 
