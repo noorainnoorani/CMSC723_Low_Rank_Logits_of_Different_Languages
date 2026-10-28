@@ -4,13 +4,13 @@ theme: default
 paginate: true
 math: mathjax
 style: |
-  section { font-family: Arial, sans-serif; font-size: 25px; color: #172b45; padding: 48px 64px; }
-  h1 { color: #163c70; font-size: 1.55em; }
+  section { font-family: Arial, sans-serif; font-size: 29px; color: #172b45; padding: 40px 56px; }
+  h1 { color: #163c70; font-size: 1.4em; }
   h2 { color: #2464a0; }
   strong { color: #a44927; }
-  table { font-size: 0.72em; }
+  table { font-size: 0.78em; }
   footer { font-size: 12px; }
-  .small { font-size: 0.7em; }
+  .small { font-size: 17.5px; }
   .figure { text-align: center; }
 ---
 
@@ -55,33 +55,21 @@ Golowich, Liu & Shetty (2025) / Our experiments
 
 # Original paper: sampling histories and futures
 
-1. Randomly sample documents (using a streaming buffer for larger datasets)
-2. Sample a contiguous **200-character window** from each document
-3. Draw a split position ℓ between 50 and 200 characters; round to a word boundary
-4. Keep the prefix for history documents, the suffix for future documents
-5. Combine histories and futures from different documents
+| Future | History |
+| --- | --- |
+| friend's happiness. Cast Sivaji Ganesan as Raja Vanisri as Janaki A. | Lights. It was released on June 11, 2020 on Bandcamp. All proceeds of this |
 
-<span class="small">The main spectrum experiment uses approximately 10,000 of each; empty futures are discarded. Shuffling selects documents: tokens inside documents are not shuffled in the standard matrix.</span>
+1. Sample distinct documents and a **200-character window** from each.
+2. Split at ℓ = 50–200 characters, rounding to a nearby word boundary.
+3. Keep prefixes as histories and suffixes as futures; combine across documents.
 
----
-
-# Defining the extended logit matrix
-
-Let the vocabulary-centered next-token score be
-
-$$\ell(z\mid x)=\log P(z\mid x)-\frac{1}{|V|}\sum_{v\in V}\log P(v\mid x)$$
-
-Then each entry of the matrix is
-
-$$L_{h,(f,z)}=\ell(z\mid h\oplus f)$$
-
-- Rows: histories $h$; columns: pairs of future $f$ and token $z$
-- $f$ is an input continuation; we measure the prediction **after $h\oplus f$**
-- The full theoretical matrix includes the entire vocabulary
+<span class="small">Example from our Wikipedia character-window run (English, seed 0). The original paper's main spectrum experiment uses approximately 10,000 of each; empty futures are discarded. Tokens inside documents are not shuffled.</span>
 
 ---
 
-# What does the matrix look like?
+# Extended logit matrix: rows, columns and top-k
+
+Each cell is the vocabulary-centered next-token logit $L_{h,(f,z)}=\ell(z\mid h\oplus f)$.
 
 | **History ↓ / Future + next token →** | **$f_1$, $z_{1,1}$** | **$f_1$, $z_{1,2}$** | **…** | **$f_2$, $z_{2,1}$** | **…** |
 | --- | --- | --- | --- | --- | --- |
@@ -90,26 +78,10 @@ $$L_{h,(f,z)}=\ell(z\mid h\oplus f)$$
 | **…** | … | … | … | … | … |
 
 - **One row = one history** $h_i$; **one column = one pair** $(f_j, z_{j,t})$
-- Each future $f_j$ contributes **50 columns**, one per selected next token $z_{j,t}$
+- For each future $f_j$ alone, select its **top 50 next tokens**; use the same tokens for every history
 - A cell scores that token **after the combined input** $h_i\oplus f_j$
 
 <span class="small">Example: $n=2000$ histories × 2000 futures × 50 tokens gives a matrix of 2000 rows × 100,000 columns. Token sets may differ between futures.</span>
-
----
-
-# Constructing the matrix: select top-k columns
-
-<div class="figure">
-
-![width:1050px](figures/presentation/matrix-workflow.drawio.svg)
-
-</div>
-
-- For each $f$, use **$f$ alone** to select the top $k=50$ next tokens
-- Keep these candidates fixed across histories; score every $h, f$ combination
-- If $|H|=|F|=n$, the matrix has shape **$n\times 50n$**
-
-<span class="small">Diagram shows our Wikipedia implementation. The original paper uses the same top-k principle. See report Appendix A2 for prefix handling and implementation details.</span>
 
 ---
 
@@ -126,6 +98,18 @@ $$L_{h,(f,z)}=\ell(z\mid h\oplus f)$$
 - Also compare a rank-$r$ approximation with the original predictions using KL divergence
 
 <span class="small">Figure 2 from [Golowich, Liu & Shetty (2025), §3.1](https://arxiv.org/html/2510.24966v1). α is a fitted descriptive statistic, not itself a dimension count.</span>
+
+---
+
+# Why does α = 0.5 matter?
+
+Suppose the **entire** singular-value spectrum follows $\sigma_i \propto i^{-\alpha}$. The squared error of a rank-$r$ SVD approximation is $\sum_{i>r}\sigma_i^2$.
+
+- **α > 0.5:** the squared singular values have a convergent tail. For any desired relative error, a sufficiently large rank can suffice independently of matrix size.
+- **α < 0.5:** under this power-law assumption, a fixed rank cannot retain a fixed fraction of energy as the matrix grows.
+- Near 0.5, convergence can be slow: **α > 0.5 does not guarantee that rank 50 or 100 is accurate**.
+
+<span class="small">This is a theoretical result under an assumed power law, not a pass/fail test for a finite fitted α. Our fit includes a tail correction; we also measure approximation error and restricted KL. Source: [Golowich et al., Appendix A.1.4](https://arxiv.org/html/2510.24966v1#A1.SS4).</span>
 
 ---
 
@@ -146,17 +130,61 @@ $$L_{h,(f,z)}=\ell(z\mid h\oplus f)$$
 
 ---
 
+# Why does low-rank structure matter?
+
+Each history corresponds to a row of logits across **many futures and next tokens**.
+If basis histories span the target row, its predictions can be approximated as
+
+$$L_{h_*,(f,z)}\;\approx\;\sum_i v_i\,L_{h_i,(f,z)}.$$
+
+- The histories $h_i$ need not be semantically related to the target $h_*$.
+- The same weights $v_i$ can be useful for different futures **if the row relationship generalizes**.
+- The paper finds empirical evidence of shared structure even for nonsensical futures.
+
+<span class="small">Low rank alone does not guarantee that chosen histories span the target or that weights fitted on finite probe futures generalize. Source: [Golowich et al., §§3.2–3.3](https://arxiv.org/html/2510.24966v1).</span>
+
+---
+
+# LinGen: generating from combined logits
+
+**Calibrate with the target; generate by combining logits from unrelated histories.**
+
+**1. Calibration:** fit weights $v_i$ using probe futures $F$:
+
+$$v^*=\arg\min_v\left\|L(h_*,F)-\sum_i v_i L(h_i,F)\right\|_2^2$$
+
+**2. Generation:** for the generated suffix $g$, combine basis-history logits:
+
+$$\hat{\ell}(\cdot\mid g)=\sum_i v_i^*\ell(\cdot\mid h_i\oplus g),\qquad z\sim\operatorname{softmax}(\hat{\ell}(\cdot\mid g))$$
+
+Append $z$ to $g$ and repeat. $h_*$ is the target; $h_i$ are unrelated basis histories.
+
+<span class="small">The target is queried during calibration, not generation. Source: [Golowich et al., §3.3](https://arxiv.org/html/2510.24966v1).</span>
+
+---
+
+# LinGen: assumptions and open questions
+
+- **Additional conditions:** basis histories must represent the target well, and weights fitted on probe futures must generalize to generated suffixes.
+- **Proposed idea:** fit weights using a separate model $M'$; query the target model $M$ on unrelated histories during generation. The paper does not test this transfer.
+- The paper suggests a possible way around input filters; **safety bypass remains an open question**, not a demonstrated result.
+- **Our partial reproduction** covers the singular-value spectrum and restricted KL; it does not include the paper's LinGen generation experiments.
+
+<span class="small">Sources: [Golowich et al., §§3.2–3.3 and 5](https://arxiv.org/html/2510.24966v1); see also Appendix C.4 for a conditional generalization bound.</span>
+
+---
+
 # Our experiments: question and scope
 
 **Are lower-resource languages closer to low rank?**
 
-| Component | Setting |
-| --- | --- |
-| Trained models | OLMo-2 1B / 7B, Qwen3-0.6B / 8B Base |
-| Untrained | OLMo-2 1B at step 0 |
-| Wikipedia | en, zh, ja, sw, km, te (20231101) |
-| PolyMath | en, zh, ja, th, bn, sw, te; shared questions |
-| Scale | 168 matrices, $k=50$; main comparison at $n=2000$ |
+| Component | Setting | Results |
+| --- | --- | --- |
+| Trained models | OLMo-2 1B / 7B, Qwen3-0.6B / 8B Base | 1–7 |
+| Untrained | OLMo-2 1B at step 0 | 3 |
+| Wikipedia | en, zh, ja, sw, km, te (20231101) | 1–5, 7 |
+| PolyMath | en, zh, ja, th, bn, sw, te; shared questions | 6 |
+| Scale | 168 matrices, $k=50$; main comparison at $n=2000$ | 1–5 |
 
 <span class="small">Wikipedia languages: English, Chinese, Japanese, Swahili, Khmer, Telugu. Matrix definition and top-k selection follow the original paper.</span>
 
@@ -164,13 +192,16 @@ $$L_{h,(f,z)}=\ell(z\mid h\oplus f)$$
 
 # Our experiments: comparison controls
 
-| Protocol | What it controls |
-| --- | --- |
-| char | Character windows following the original paper |
-| token window | 48-token window per model, split at 12–48 tokens |
-| token-matched | Character windows rescaled to approximate English mean token length |
-| PolyMath | Shared problem IDs and relative split positions across languages |
-| step 0 | Whether language differences exist before training |
+| Protocol / measurement | What it controls or compares | Results |
+| --- | --- | --- |
+| char | Character windows following the original paper | 1, 3, 7 |
+| token window | 48-token window per model, split at 12–48 tokens | 1–5 |
+| token-matched | Character windows adjusted to match mean English token length | 1 |
+| PolyMath + encoding cost | Shared questions and model-specific encoding cost | 6 |
+| step 0 | Differences before training | 3 |
+| SVD, rank and KL | Spectral decay and approximation quality | 1–5 |
+| hidden-state geometry | Hidden vs. logit effective rank, $n=300$ | 7 |
+| resource proxy | Common Crawl language share | 5 |
 
 <span class="small">Wikipedia uses a seeded shuffled document stream (buffer 10,000); each document contributes a history or a future. PolyMath histories and futures come from different questions. Details: report/APPENDIX.md A1.</span>
 
@@ -193,6 +224,30 @@ compare_conditions_and_plot()  # report scripts
 ```
 
 <span class="small">Conceptual pseudocode. In the implementation, scripts/build_matrix.py → experiments.build → matrix.extended_logit_matrix builds the matrix; analysis and plotting follow after saving.</span>
+
+---
+
+# What do the sampled inputs look like?
+
+<!-- _class: sample-inputs -->
+
+<style scoped>
+section.sample-inputs { padding: 30px 40px; }
+section.sample-inputs h1 { margin-bottom: 12px; }
+section.sample-inputs table { font-size: 0.68em; line-height: 1.2; width: 100%; }
+section.sample-inputs th, section.sample-inputs td { padding: 6px 7px; }
+</style>
+
+| Language | History | Future |
+| --- | --- | --- |
+| English | Lights. It was released on June 11, 2020 on Bandcamp. All proceeds of this | friend's happiness. Cast Sivaji Ganesan as Raja Vanisri as Janaki A. |
+| Chinese | 中型蛇類，最長可達1.6米。身體的底色多為紅褐色，體背上有紅黑交錯的環紋和斑塊，呈現紅黑相間的樣子。 | 。檐下施斗拱。天井内有相传杨慎亲植香椽树两株。今祠已辟为“杨升庵纪念馆”。与升庵祠相连 |
+| Japanese | 5月14日にタンパベイ・デビルレイズからメジャーデビュー。2000年は、クリーブランド・インディアンスでプレーした。 2001年にヤクルトスワローズ | 元和9年 (1623年)、幕府の要請で松平忠直配流・謹慎に関わり、一時的に岡藩が忠直の配流場に選ばれた。 慶安4年（1651年）に長男久清に家督を譲るまで39年 |
+| Swahili | – 29 Machi 1058) alikuwa Papa kuanzia tarehe 2/3 Agosti 1057 hadi kifo chake. | lazima kufungua mzinga wote na tokeo lake pamoja na mavuno mara nyingi |
+| Khmer | ស្គរនេះមានរាងធំល្អណាស់ប្រសិនបើយើងយកទៅប្រគេន វត្តវិញល្អណាស់ រួចបានមគ្គផលទៀត | សារ៉េម៉ា និង ហ៊ីយូម៉ា និងថែមទាំងកោះតូចៗជាង ២,២០០ ទៀតនៅឯឆ្នេរសមុទ្រភាគខាងកើតនៃសមុទ្របាល |
+| Telugu | రాష్ట్రం ఆరవ ముఖ్యమంత్రిగా జలగం వెంగళరావు ప్రమాణ స్వీకారం (10 డెసెంబర్ 1973 | వర్షాకాలంలో వేయడం జరుగుతుంది. ఖరీఫ్ పంటల సాగు వేయడం వర్షాకాలం ప్రారంభంతో |
+
+<span class="small">Wikipedia · character windows · OLMo-2 1B · $n=2000$ · seed 0</span>
 
 ---
 
