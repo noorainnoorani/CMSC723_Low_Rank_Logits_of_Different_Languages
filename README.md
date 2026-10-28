@@ -28,7 +28,7 @@ installs it, redraws the report figures, and walks through one matrix step by st
 are the same workflow on your own machine.
 
 
-You need [uv](https://docs.astral.sh/uv/) and an NVIDIA GPU with about 10 GB of free memory. With
+You need [uv](https://docs.astral.sh/uv/) or conda, and an NVIDIA GPU with about 10 GB of free memory. With
 less memory, add `--chunk-tokens 2000` to `build_matrix.py`.
 
 **1. Install.**
@@ -36,6 +36,17 @@ less memory, add `--chunk-tokens 2000` to `build_matrix.py`.
 ```bash
 uv sync
 ```
+
+Alternatively, from the repository root, create and activate a conda environment:
+
+```bash
+conda env create -f environment.yml
+conda activate logit-rank-multilingual
+```
+
+The conda environment uses Python 3.12 and the CUDA 12.8 PyTorch wheel. It installs the project
+dependencies from `pyproject.toml`; it does not use `uv.lock`, so versions may differ from uv.
+For the Python commands below, omit `uv run` when using the activated conda environment.
 
 **2. Download the models and cache the text.** This puts about 100 MB in `data/` and about 7 GB in
 the Hugging Face cache.
