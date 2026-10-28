@@ -179,16 +179,36 @@ compare_conditions_and_plot()  # report scripts
 
 ---
 
-# Result 1: length controls change the language gap
+# Result 1: how to read the figure
 
 <div class="figure">
 
-![height:390px](../report/figures/main/fig1_alpha_by_protocol.png)
+![height:305px](../report/figures/main/fig1_alpha_by_protocol.png)
 
 </div>
 
-- OLMo 1B's α range: **0.149** with character windows → **0.080** with token windows
-- Equal token budgets reduce the gap; differences persist with character-aligned token matching
+<span class="small">**Left:** OLMo-2 1B; **right:** Qwen3-0.6B. Each group on the x-axis is a language; the y-axis is raw α (higher = faster singular-value decay).</span>
+
+<span class="small">**Trained:** ● character window · □ token window · ◆ character window adjusted to match English mean token length. **Gray outline:** untrained step 0, available only for OLMo; there is no untrained token-matched run.</span>
+
+<span class="small">The dashed line marks α = 0.5. Points are horizontally offset to avoid overlap; each is a single $n=2000$ estimate, not an error bar.</span>
+
+---
+
+# Result 1: what changes with length controls?
+
+**Example: OLMo-2 1B, English vs. Telugu**
+
+| Input length protocol | English α | Telugu α | Difference |
+| --- | ---: | ---: | ---: |
+| Character window ● | 0.527 | 0.676 | 0.149 |
+| Token window □ | 0.521 | 0.583 | 0.062 |
+| Token-matched characters ◆ | 0.527 | 0.628 | 0.101 |
+
+- Equal token windows **reduce the English–Telugu gap**; token-matched characters retain more of it.
+- The measured difference depends on how the input is sampled; this comparison does not isolate a single cause.
+
+<span class="small">$n=2000$, seed 0; English's token-matched value reuses its character-window matrix.</span>
 
 ---
 
@@ -196,12 +216,14 @@ compare_conditions_and_plot()  # report scripts
 
 <div class="figure">
 
-![height:390px](../report/figures/main/fig4_scale_and_model_size.png)
+![height:300px](../report/figures/main/fig4_scale_and_model_size.png)
 
 </div>
 
-- At $n=2000$ with token windows, English has the lowest raw α in all four models
-- Gaps shrink compared with $n=300$; model-size comparisons also change training and checkpoints
+<span class="small">**Axes:** language vs. raw α (higher = faster decay). **Left:** black = OLMo 1B, gray = Qwen 0.6B; dashed circles = $n=300$, solid squares = $n=2000$. **Right:** one line per trained model, all $n=2000$.</span>
+
+- At $n=2000$, English has the lowest α in all four models; the language range is smaller than at $n=300$.
+- The size comparison also changes precision and inputs; model comparisons change checkpoints and training.
 
 ---
 
@@ -209,12 +231,14 @@ compare_conditions_and_plot()  # report scripts
 
 <div class="figure">
 
-![height:390px](../report/figures/main/fig5_training_baseline.png)
+![height:300px](../report/figures/main/fig5_training_baseline.png)
 
 </div>
 
-- Khmer and Telugu already have high α at step 0
-- Consistent with an input or tokenizer contribution, but **no single cause is isolated**
+<span class="small">**Axes:** language vs. raw α. **Left:** character windows; **right:** token windows. Black circles = trained OLMo-2 1B; gray squares = the same architecture at step 0.</span>
+
+- Khmer and Telugu already have higher α than the other four languages at step 0 under both controls.
+- The difference is consistent with input or tokenizer effects, but the baseline does not isolate a cause.
 
 ---
 
@@ -222,12 +246,14 @@ compare_conditions_and_plot()  # report scripts
 
 <div class="figure">
 
-![height:370px](../report/figures/main/fig6_rank_and_kl.png)
+![height:300px](../report/figures/main/fig6_rank_and_kl.png)
 
 </div>
 
-- Subtracting each column's mean across histories isolates history-dependent variation
-- Rank-10 KL renormalizes over the 50 selected tokens; it is not full-vocabulary loss
+<span class="small">**X-axis:** language; each line is a trained model. **Left:** effective rank / $n$ after subtracting each column's mean across histories; higher means a more spread-out spectrum. **Right:** rank-10 approximation KL; lower means closer predictions over the selected 50 tokens.</span>
+
+- English has the highest centered effective rank in all four models.
+- KL is restricted to the 50 candidates, not full-vocabulary loss; the two panels measure different properties.
 
 ---
 
@@ -235,13 +261,14 @@ compare_conditions_and_plot()  # report scripts
 
 <div class="figure">
 
-![height:370px](../results/figures/alpha_vs_resource_token-window_n2000.png)
+![height:300px](../results/figures/alpha_vs_resource_token-window_n2000.png)
 
 </div>
 
-- Qwen3-8B has a nominal correlation (ρ = −0.829, unadjusted p = 0.042)
-- Six languages and many tests: **no general monotonic relationship is established**
-- Common Crawl share is a proxy, not each model's training mixture
+<span class="small">**X-axis:** Common Crawl share (log scale; a resource proxy). **Y-axis:** raw α on the left, history-centered α on the right. Each labeled point is a language; shape identifies the model. Compare points of the same shape across languages.</span>
+
+- For raw α, Qwen3-8B has ρ = −0.829 (unadjusted p = 0.042); other models differ.
+- Six languages and many tests: **no general monotonic relationship is established**. The proxy is not each model's training mixture.
 
 ---
 
@@ -249,13 +276,14 @@ compare_conditions_and_plot()  # report scripts
 
 <div class="figure">
 
-![height:370px](../report/figures/main/fig2_alpha_vs_competence.png)
+![height:300px](../report/figures/main/fig2_alpha_vs_competence.png)
 
 </div>
 
-- On shared PolyMath questions, the language with the highest α varies by model
-- Bits needed to encode a question is a competence proxy, not answer accuracy
-- Swahili has the highest bits in both models but not the highest α
+<span class="small">**Left:** OLMo-2 1B; **right:** Qwen3-0.6B. Each labeled point is a language. **X:** mean bits to encode a shared question (lower is better); **Y:** PolyMath raw α ($n=250$). Error bars show subsample SD, not confidence intervals.</span>
+
+- Swahili is farthest right in both panels, but does not have the highest α.
+- The rank correlations differ between models; encoding cost is a proxy, not answer accuracy.
 
 ---
 
@@ -263,12 +291,14 @@ compare_conditions_and_plot()  # report scripts
 
 <div class="figure">
 
-![height:370px](../report/figures/main/fig3_hidden_vs_logit.png)
+![height:300px](../report/figures/main/fig3_hidden_vs_logit.png)
 
 </div>
 
-- Compare hidden-state and centered-logit effective rank ($n=300$)
-- Correlation appears for OLMo but is weaker for Qwen; a general law is not established
+<span class="small">**Left:** OLMo-2 1B; **right:** Qwen3-0.6B. Each labeled point is a language. **X:** final-token hidden-state effective rank; **Y:** centered logit-matrix effective rank on the same histories ($n=300$). Higher rank means a more spread-out spectrum.</span>
+
+- Language orderings align more for OLMo (ρ = 0.829) than Qwen (ρ = 0.257).
+- Only six languages; reported p-values are unadjusted, so a general relationship is not established.
 
 ---
 
