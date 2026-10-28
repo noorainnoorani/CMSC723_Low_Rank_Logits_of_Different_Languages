@@ -129,6 +129,23 @@ $$L_{h,(f,z)}=\ell(z\mid h\oplus f)$$
 
 ---
 
+# Partial reproduction: OLMo-2 1B on wiki
+
+<div class="figure">
+
+![height:300px](../results/figures/reproduction_olmo1b.png)
+
+</div>
+
+<span class="small">**Left:** singular value vs. index; **right:** rank vs. KL over selected top-50 tokens. Colors show the full matrix and nested leading submatrices. 10,000 histories, 9,929 futures, bf16, seed 0.</span>
+
+- The full-matrix paper-style fit gives **α = 0.526**; the paper reports **0.561**. The gap remains unexplained.
+- KL falls from **0.251** at rank 10 to **0.084** at rank 500. Step 0 and other models are not yet complete.
+
+<span class="small">Different sampling and implementation choices limit direct comparison; see [reproduction details](../results/reproduction/README.md). Paper: [Figure 6](https://arxiv.org/html/2510.24966v1).</span>
+
+---
+
 # Our experiments: question and scope
 
 **Are lower-resource languages closer to low rank?**

@@ -11,21 +11,34 @@ MODELS = {
 
 
 class LM:
-    def __init__(self, name, device="cuda", dtype=torch.float32):
+    def __init__(self, name, device="cuda", dtype=torch.float32, model_path=None, prefix="separator"):
         # "name@revision" selects a checkpoint branch, e.g. "olmo2-1b@stage1-step0-tokens0B".
+        # prefix="separator": BOS (or EOS) before every sequence; "default": the special tokens the
+        # tokenizer itself adds (used by the paper reproduction, lrm.reproduction).
         base_name, _, revision = name.partition("@")
-        path = MODELS.get(base_name, base_name)
+        path = str(model_path) if model_path is not None else MODELS.get(base_name, base_name)
         self.name = name
         self.device = device
-        self.tok = AutoTokenizer.from_pretrained(path)
-        self.model = AutoModelForCausalLM.from_pretrained(path, dtype=dtype, revision=revision or None).to(device).eval()
-        if "mamba" in self.model.config.model_type:
-            raise NotImplementedError("state-space models need a different prefix-sharing path")
+        local = model_path is not None
+        self.tok = AutoTokenizer.from_pretrained(path, local_files_only=local)
+        self.model = AutoModelForCausalLM.from_pretrained(
+            path, dtype=dtype, revision=None if local else revision or None,
+            local_files_only=local).to(device).eval()
+        # State-space models cannot continue a replicated cache with several tokens; they recompute.
+        self.recurrent = "mamba" in self.model.config.model_type
+        self.softcap = getattr(self.model.config, "final_logit_softcapping", None)
         self.base = getattr(self.model, self.model.base_model_prefix)
         self.head = self.model.get_output_embeddings()
-        # Some tokenizers (e.g. Qwen) have no BOS; fall back to EOS as a document separator.
-        sep = self.tok.bos_token_id if self.tok.bos_token_id is not None else self.tok.eos_token_id
-        self.prefix = [sep] if sep is not None else []
+        if prefix == "default":
+            with_special = self.tok("a b")["input_ids"]
+            plain = self.tok("a b", add_special_tokens=False)["input_ids"]
+            if with_special[len(with_special) - len(plain):] != plain:
+                raise ValueError("tokenizer appends special tokens; default prefix is ambiguous")
+            self.prefix = with_special[:len(with_special) - len(plain)]
+        else:
+            # Some tokenizers (e.g. Qwen) have no BOS; fall back to EOS as a document separator.
+            sep = self.tok.bos_token_id if self.tok.bos_token_id is not None else self.tok.eos_token_id
+            self.prefix = [sep] if sep is not None else []
         self.pad_id = self.tok.pad_token_id if self.tok.pad_token_id is not None else (self.tok.eos_token_id or 0)
         self.vocab_size = len(self.tok)
 
@@ -45,6 +58,8 @@ class LM:
     def _center(self, h_last):
         """Mean-centered logits L[z|y] = logits - mean(logits) (log-softmax only shifts by a constant)."""
         logits = self.head(h_last.to(self.head.weight.dtype)).float()
+        if self.softcap:
+            logits = self.softcap * torch.tanh(logits / self.softcap)
         # Drop padded (untrained) vocabulary rows so the mean runs over the real token set Sigma.
         logits = logits[:, :self.vocab_size]
         return logits - logits.mean(dim=-1, keepdim=True)
@@ -60,6 +75,8 @@ class LM:
     def centered_logits_shared_prefix(self, prefix, conts):
         """centered_logits([prefix + c for c in conts]), encoding the shared prefix only once:
         its KV cache is replicated across the batch of continuations."""
+        if self.recurrent:
+            return self.centered_logits([prefix + c for c in conts])
         cache = self.base(input_ids=torch.tensor([prefix], device=self.device), use_cache=True).past_key_values
         cache.batch_repeat_interleave(len(conts))
         ids, mask, lens = self._pad(conts)

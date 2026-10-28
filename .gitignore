@@ -10,3 +10,10 @@ logs/
 results/**/*.npy
 results/summary_cache/
 *.tmp
+
+# Resumable experiment state and sampled source text (kept locally)
+results/reproduction/*/blocks/
+results/reproduction/**/*.lock
+results/reproduction/*.lock
+results/reproduction/samples.json
+results/scale10k/

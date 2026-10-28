@@ -10,6 +10,9 @@ OLMo-2 7B and Qwen3-8B-Base, and the OLMo-2 1B step-0 baseline.
 The report defines the matrix and experimental methods; numerical and implementation details
 are in the [appendix](report/APPENDIX.md).
 
+**Presentation:** [slides (PDF)](slides/presentation.pdf) · [Marp source](slides/presentation.md) ·
+[slide build instructions](slides/README.md).
+
 - **English has the smallest raw α in all four trained models at n=2000 under the token-window
   protocol.** The gap shrinks relative to the pilot; centered α can give a different ordering.
 - **Telugu and Khmer already have large α before training.** The result is consistent with an input
@@ -18,6 +21,25 @@ are in the [appendix](report/APPENDIX.md).
   metric. The report includes the nominal Qwen3-8B correlation and its multiple-testing limitation.
 - **All 168 spectral summaries are complete.** n=2000 results are point estimates; stored subsample
   SDs belong only to the original 72 pilot runs.
+
+## Experiment workflow
+
+The following pseudocode summarizes the pipeline; it is not executable Python:
+
+```text
+for each model, language, protocol, size, seed in the experiment grid:
+    model = load_checkpoint(model)
+    histories, futures = sample_data(language, protocol, seed)   # src/lrm/data.py
+    matrix = build_matrix(model, histories, futures, k=50)      # src/lrm/matrix.py
+    save(matrix, settings, selected_tokens)
+    summarize_spectrum_and_approximation(matrix)                # src/lrm/analysis.py
+
+run_auxiliary_measurements()
+compare_conditions_and_generate_figures()
+```
+
+Matrix construction is orchestrated by `scripts/build_matrix.py` and `src/lrm/experiments.py`;
+analysis and report generation run separately. The tutorial below shows the actual commands.
 
 ## Quick tutorial
 
@@ -138,6 +160,7 @@ The length protocols used in the report:
 README.md                overview and tutorial
 colab.ipynb              the whole workflow as a notebook (Colab or local)
 proposal.pdf             the project proposal
+slides/                  presentation source, generated PDF, and editable diagrams
 report/
   REPORT.md              updated report: full grid, controls, limitations, supplementary checks
   APPENDIX.md            sampling rules, matrix construction, SVD, metrics, and uncertainty
