@@ -101,7 +101,7 @@ $$L_{h,(f,z)}=\ell(z\mid h\oplus f)$$
 
 <div class="figure">
 
-![width:1050px](figures/matrix-workflow.drawio.svg)
+![width:1050px](figures/presentation/matrix-workflow.drawio.svg)
 
 </div>
 
@@ -117,7 +117,7 @@ $$L_{h,(f,z)}=\ell(z\mid h\oplus f)$$
 
 <div class="figure">
 
-![height:300px](figures/paper-fig2-olmo7b.svg)
+![height:300px](figures/presentation/paper-fig2-olmo7b.svg)
 
 </div>
 
@@ -200,7 +200,7 @@ compare_conditions_and_plot()  # report scripts
 
 <div class="figure">
 
-![height:305px](../report/figures/main/fig1_alpha_by_protocol.png)
+![height:305px](figures/main/fig1_alpha_by_protocol.png)
 
 </div>
 
@@ -233,7 +233,7 @@ compare_conditions_and_plot()  # report scripts
 
 <div class="figure">
 
-![height:300px](../report/figures/main/fig4_scale_and_model_size.png)
+![height:300px](figures/main/fig4_scale_and_model_size.png)
 
 </div>
 
@@ -248,7 +248,7 @@ compare_conditions_and_plot()  # report scripts
 
 <div class="figure">
 
-![height:300px](../report/figures/main/fig5_training_baseline.png)
+![height:300px](figures/main/fig5_training_baseline.png)
 
 </div>
 
@@ -263,7 +263,7 @@ compare_conditions_and_plot()  # report scripts
 
 <div class="figure">
 
-![height:300px](../report/figures/main/fig6_rank_and_kl.png)
+![height:300px](figures/main/fig6_rank_and_kl.png)
 
 </div>
 
@@ -293,7 +293,7 @@ compare_conditions_and_plot()  # report scripts
 
 <div class="figure">
 
-![height:300px](../report/figures/main/fig2_alpha_vs_competence.png)
+![height:300px](figures/main/fig2_alpha_vs_competence.png)
 
 </div>
 
@@ -308,7 +308,7 @@ compare_conditions_and_plot()  # report scripts
 
 <div class="figure">
 
-![height:300px](../report/figures/main/fig3_hidden_vs_logit.png)
+![height:300px](figures/main/fig3_hidden_vs_logit.png)
 
 </div>
 
@@ -326,4 +326,4 @@ compare_conditions_and_plot()  # report scripts
 - **A general lower-resource → lower-rank relationship is not established**
 - Most $n=2000$ results are single-seed point estimates; independent seeds and further controls are needed
 
-<span class="small">Full results: [report/REPORT.md](../report/REPORT.md); methods: [report/APPENDIX.md](../report/APPENDIX.md). Figures from that report and results/figures.</span>
+<span class="small">Full results: [report/REPORT.md](REPORT.md); methods: [report/APPENDIX.md](APPENDIX.md). Figures from that report and results/figures.</span>
