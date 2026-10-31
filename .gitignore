@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 .vscode
 .DS_Store
+.claude/scheduled_tasks.lock
 
 # Large or regenerable artifacts
 data/
@@ -14,6 +15,7 @@ results/summary_cache/
 # Resumable experiment state and sampled source text (kept locally)
 results/reproduction/*/blocks/
 results/reproduction/**/*.lock
+results/reproduction/**/*.log
 results/reproduction/*.lock
 results/reproduction/samples.json
 results/scale10k/

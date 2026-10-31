@@ -17,6 +17,12 @@ dependencies = [
   "huggingface_hub",
 ]
 
+[project.optional-dependencies]
+mamba = [
+    "kernels>=0.17,<0.18",
+    "einops",
+]
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

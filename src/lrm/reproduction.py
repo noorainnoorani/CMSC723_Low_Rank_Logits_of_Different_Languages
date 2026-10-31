@@ -38,6 +38,15 @@ MODELS = {
     "mamba1.4b": ("state-spaces/mamba-1.4b-hf", None),
     "olmo7b": ("allenai/OLMo-2-1124-7B", None),
 }
+# Immutable checkpoints used by the recorded runs. Keep revision labels above for run signatures.
+MODEL_COMMITS = {
+    "olmo1b": "a1847dff35000b4271fa70afc5db10fd29fedbdf",
+    "olmo1b-ckpt0": "dd91cb507d2b36a0fd265d89a488be8c9b36f3a6",
+    "llama1b": "9535bd9b1d1dea6acafbdc4813b728796aeb28da",
+    "gemma1b": "34a98bf3eaecc08c699516f625eb5e56e4c5d99d",
+    "mamba1.4b": "6e46eae61c27280517feef46f536d16b91076f08",
+    "olmo7b": "7df9a82518afdecae4e8c026b27adccc8c1f0032",
+}
 PAPER_ALPHA = {"olmo1b": 0.561, "olmo1b-ckpt0": 0.374, "llama1b": 0.573, "gemma1b": 0.565,
                "mamba1.4b": 0.563, "olmo7b": 0.536}
 

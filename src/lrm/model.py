@@ -1,4 +1,6 @@
 """Model loading and last-position mean-centered logit extraction (decoder-only attention models)."""
+import os
+from contextlib import nullcontext
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -11,7 +13,8 @@ MODELS = {
 
 
 class LM:
-    def __init__(self, name, device="cuda", dtype=torch.float32, model_path=None, prefix="separator"):
+    def __init__(self, name, device="cuda", dtype=torch.float32, model_path=None, prefix="separator",
+                 autocast_dtype=None, tokenizer_revision=None):
         # "name@revision" selects a checkpoint branch, e.g. "olmo2-1b@stage1-step0-tokens0B".
         # prefix="separator": BOS (or EOS) before every sequence; "default": the special tokens the
         # tokenizer itself adds (used by the paper reproduction, lrm.reproduction).
@@ -20,13 +23,30 @@ class LM:
         path = str(model_path) if model_path is not None else MODELS.get(base_name, base_name)
         self.name = name
         self.device = device
+        self.autocast_dtype = autocast_dtype
         local = model_path is not None
-        self.tok = AutoTokenizer.from_pretrained(path, local_files_only=local)
+        self.tok = AutoTokenizer.from_pretrained(
+            path, revision=None if local else tokenizer_revision,
+            local_files_only=local)
         self.model = AutoModelForCausalLM.from_pretrained(
             path, dtype=dtype, revision=None if local else revision or None,
             local_files_only=local).to(device).eval()
         # State-space models cannot continue a replicated cache with several tokens; they recompute.
         self.recurrent = "mamba" in self.model.config.model_type
+        if self.recurrent:
+            from transformers.utils.import_utils import is_kernels_available
+            hub_kernels = os.environ.get("USE_HUB_KERNELS", "1").upper() not in ("0", "OFF", "NO", "FALSE")
+            if is_kernels_available() and hub_kernels:
+                from transformers import KernelConfig
+                # Transformers pins v3, which has no build for our Torch 2.11/cu128.
+                # Override only Mamba's functions; v4 keeps the same Hub kernel API.
+                functions = ("causal_conv1d_fn", "causal_conv1d_update", "mamba_inner_fn",
+                             "selective_scan_fn", "selective_state_update")
+                mapping = {name: {"cuda": (
+                    f"kernels-community/mamba-ssm:{name}", {"version": 4})}
+                    for name in functions}
+                self.model.set_use_kernels(True, kernel_config=KernelConfig(
+                    kernel_mapping=mapping, inherit_mapping=False))
         self.softcap = getattr(self.model.config, "final_logit_softcapping", None)
         # Separate the model body and output head to compute logits only for the final hidden state.
         self.base = getattr(self.model, self.model.base_model_prefix)
@@ -73,7 +93,10 @@ class LM:
     def centered_logits(self, seqs):
         """Mean-centered next-token logits after each sequence. Returns float32 [batch, |Sigma|]."""
         ids, mask, lens = self._pad(seqs)
-        h = self.base(input_ids=ids, attention_mask=mask).last_hidden_state
+        context = (torch.autocast(torch.device(self.device).type, dtype=self.autocast_dtype)
+                   if self.autocast_dtype is not None else nullcontext())
+        with context:
+            h = self.base(input_ids=ids, attention_mask=mask, use_cache=False).last_hidden_state
         return self._center(h[torch.arange(len(seqs), device=self.device), lens - 1])
 
     @torch.no_grad()

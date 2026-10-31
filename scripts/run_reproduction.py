@@ -10,10 +10,11 @@ block finished runs its analysis (spectra, alpha, low-rank KL). Start with scrip
 import argparse
 import fcntl
 import hashlib
-import importlib.util
 import json
 import os
 import signal
+import subprocess
+import sys
 import threading
 import time
 from contextlib import contextmanager
@@ -55,21 +56,44 @@ def prepare_samples(args):
             atomic_json(path, dict(config=dict(n=args.n, l_min=50, l_max=200, seed=args.seed, source=R.WIKI_REPO,
                                                files=R.WIKI_FILES), stats=stats, histories=hist, futures=fut))
             log(f"sampled {len(hist)} histories, {len(fut)} futures ({stats['zero_length_futures']} empty futures dropped)")
-    return json.loads(path.read_text())
+    samples = json.loads(path.read_text())
+    if samples["config"]["n"] != args.n or samples["config"]["seed"] != args.seed:
+        raise ValueError("Existing samples have different n/seed; use a separate LRM_REPRO_OUT")
+    return samples
 
 
 def available(model):
-    """Mamba needs the Hub CUDA kernels (`kernels` package); without them it is ~20x too slow."""
-    return not model.startswith("mamba") or importlib.util.find_spec("kernels") is not None
+    """Mamba needs the Hub CUDA kernels (a `kernels` version transformers accepts); without them it is ~20x
+    too slow. Checked in a subprocess so a package installed while the worker runs is seen correctly."""
+    if not model.startswith("mamba"):
+        return True
+    check = "from transformers.utils.import_utils import is_kernels_available as f; raise SystemExit(not f())"
+    return subprocess.run([sys.executable, "-c", check], capture_output=True).returncode == 0
 
 
 def load(model, args, samples):
     repo, revision = R.MODELS[model]
-    log(f"load {model}: {repo}@{revision or 'main'} bf16 on {torch.cuda.get_device_name(0)}")
-    lm = LM(repo + (f"@{revision}" if revision else ""), dtype=torch.bfloat16, prefix="default")
+    commit = R.MODEL_COMMITS[model]
+    samples_sha256 = hashlib.sha256((R.OUT / "samples.json").read_bytes()).hexdigest()
+    dtype, autocast_dtype = {"bf16": (torch.bfloat16, None), "fp32": (torch.float32, None),
+                            "fp32-fp16": (torch.float32, torch.float16)}[args.precision]
+    if autocast_dtype is not None and not model.startswith("mamba"):
+        raise ValueError("fp32-fp16 precision has only been validated for Mamba")
+    d = R.model_dir(model)
+    if (d / "run.json").exists():
+        meta = json.loads((d / "run.json").read_text())
+        if meta.get("precision", "bf16") != args.precision:
+            raise ValueError(f"Cannot resume {model} with different precision: {args.precision}")
+        expected = dict(repo=repo, commit=commit, samples_sha256=samples_sha256,
+                        k=args.k, block_rows=args.block_rows)
+        if any(meta[key] != value for key, value in expected.items()):
+            raise ValueError(f"Cannot resume {model} with different inputs; use a separate LRM_REPRO_OUT")
+    log(f"load {model}: {repo}@{commit} {args.precision} on {torch.cuda.get_device_name(0)}")
+    lm = LM(f"{repo}@{commit}", dtype=dtype, prefix="default",
+            autocast_dtype=autocast_dtype,
+            tokenizer_revision=R.MODEL_COMMITS["olmo1b"] if model == "olmo1b-ckpt0" else commit)
     lm.hist = [lm.encode(h) for h in samples["histories"]]
     lm.fut = [lm.encode(f) for f in samples["futures"]]
-    d = R.model_dir(model)
     with locked(d / "prepare.lock"):
         if not (d / "run.json").exists():
             topk, vals = [None] * len(lm.fut), [None] * len(lm.fut)
@@ -81,19 +105,22 @@ def load(model, args, samples):
                     topk[i], vals[i] = ix[row].cpu().numpy(), v[row].cpu().numpy()
             np.save(d / "topk.npy", np.stack(topk))
             np.save(d / "topk_vals.npy", np.stack(vals).astype(np.float32))
-            from huggingface_hub.constants import HF_HUB_CACHE
-            ref = os.path.join(HF_HUB_CACHE, "models--" + repo.replace("/", "--"), "refs", revision or "main")
-            commit = open(ref).read().strip()
             atomic_json(d / "run.json", dict(
-                model=model, repo=repo, revision=revision, commit=commit, dtype="bfloat16",
+                model=model, repo=repo, revision=revision, commit=commit,
+                dtype=str(dtype).removeprefix("torch."), precision=args.precision,
+                autocast_dtype=str(autocast_dtype).removeprefix("torch.") if autocast_dtype else None,
+                hub_kernel_version=4 if lm.recurrent else None,
                 prefix=lm.prefix, prefix_text=[lm.tok.decode([t]) for t in lm.prefix],
                 n_hist=len(lm.hist), n_fut=len(lm.fut), k=args.k, block_rows=args.block_rows,
-                samples_sha256=hashlib.sha256((R.OUT / "samples.json").read_bytes()).hexdigest(),
+                samples_sha256=samples_sha256,
                 hist_tokens=[len(h) for h in lm.hist], fut_tokens=[len(f) for f in lm.fut],
                 created_at=datetime.now(timezone.utc).isoformat()))
     meta = json.loads((d / "run.json").read_text())
     lm.topk = torch.from_numpy(np.load(d / "topk.npy")).to(lm.device)
-    lm.signature = hashlib.sha256(json.dumps({k: meta[k] for k in ("repo", "revision", "commit", "samples_sha256", "k")},
+    signature_meta = {k: meta[k] for k in ("repo", "revision", "commit", "samples_sha256", "k")}
+    if args.precision != "bf16":  # Keep signatures of existing HPC runs unchanged.
+        signature_meta["precision"] = args.precision
+    lm.signature = hashlib.sha256(json.dumps(signature_meta,
                                              sort_keys=True).encode() + np.load(d / "topk.npy").tobytes()).hexdigest()
     lm.meta = meta
     return lm
@@ -149,7 +176,7 @@ def fill_block(lm, a, b, args, stop):
                 row[idx] = L.gather(1, lm.topk[idx])
             ck.write_row(r, 0, row.cpu().numpy())
             rows_done += 1
-            if rows_done % 10 == 0:
+            if rows_done == 1 or rows_done % 10 == 0:
                 rate = rows_done / (time.monotonic() - started)
                 log(f"{lm.meta['model']} rows {a}-{b}: {r + 1}/{b - a} ({rate * 3600:.0f} rows/h)")
         ck.save(force=True)
@@ -174,6 +201,7 @@ def main():
     ap.add_argument("--block-rows", type=int, default=250)
     ap.add_argument("--chunk-tokens", type=int, default=12000)
     ap.add_argument("--max-chunk", type=int, default=256)
+    ap.add_argument("--precision", choices=["bf16", "fp32", "fp32-fp16"], default="bf16")
     ap.add_argument("--checkpoint-seconds", type=float, default=1800)
     ap.add_argument("--prepare-only", action="store_true")
     args = ap.parse_args()
