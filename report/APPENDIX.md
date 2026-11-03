@@ -181,7 +181,12 @@ Report error bars use the population SD across the 20 α estimates (`ddof=0`), r
 standard error or confidence interval. Overlapping submatrices are not independent data runs.
 
 **Independent seeds.** Seeds 0, 1, and 2 were run only for the OLMo-2 1B token-window n=300
-configuration across six languages; other configurations use seed 0. No new subsampling
+configuration across six languages in the original grid; other grid configurations use seed 0.
+A separate fixed-48-token check uses seeds 0–299 per language for OLMo-2 1B, n=300, k=50,
+bf16 (1,800 additional matrices). Both histories and futures are exactly 48 tokens, unlike
+the original 12–48-token windows. Its raw-α distributions and sample SDs are reported at
+the end of [REPORT.md](REPORT.md#supplement-300-sampling-seeds-with-fixed-48-token-spans).
+These are sampling seeds with a fixed checkpoint, not training seeds. No new subsampling
 uncertainty is attached to the 58 n=2000 matrices. Legacy pilot SDs are mapped to matching
 run tags, not transferred to other sizes, checkpoints, or precisions; see
 [report_figs.py](../scripts/report/report_figs.py).

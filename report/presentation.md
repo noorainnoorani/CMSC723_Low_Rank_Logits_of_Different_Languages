@@ -377,3 +377,36 @@ section.sample-inputs th, section.sample-inputs td { padding: 6px 7px; }
 - Most $n=2000$ results are single-seed point estimates; independent seeds and further controls are needed
 
 <span class="small">Full results: [report/REPORT.md](REPORT.md); methods: [report/APPENDIX.md](APPENDIX.md). Figures from that report and results/figures.</span>
+
+
+---
+
+# Supplement: 300 sampling seeds per language
+
+<div class="figure">
+
+![height:340px](figures/supp/S6_fixed48_alpha_300seeds.png)
+
+</div>
+
+<span class="small">OLMo-2 1B · Wikipedia · exactly 48 tokens per history and future · $n=300$, $k=50$, bf16 · seeds 0–299 per language (1,800 matrices). **X:** language; **Y:** raw α. Dots show all seed estimates; boxes show quartiles and medians.</span>
+
+- Median α: en 0.466 < sw 0.500 < ja 0.579 < zh 0.591 < km 0.676 < te 0.725.
+- Across-seed sample SD: 0.008–0.012; sampling spread, not training uncertainty.
+
+---
+
+# Supplement: extreme seeds remain unexplained
+
+| Language | Seed | Raw α | Language median α |
+| --- | ---: | ---: | ---: |
+| English | 122 | 0.5135 | 0.4658 |
+| Swahili | 14 | 0.5640 | 0.5000 |
+| Telugu | 123 | 0.6298 | 0.7246 |
+
+- All seed estimates are retained, including these selected extremes.
+- Spectra and sampled inputs have not been inspected here; the cause is unresolved.
+- This check uses **fixed 48-token spans**, distinct from the earlier **12–48-token windows**.
+- Replication covers one checkpoint at $n=300$; $n=2000$ results remain single-seed estimates.
+
+<span class="small">Source: [per-seed CSV](../results/seed_variability/fixed48_alpha_300seeds.csv). Protocol and summary: final supplement in [REPORT.md](REPORT.md).</span>

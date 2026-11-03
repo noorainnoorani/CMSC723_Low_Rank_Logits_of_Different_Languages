@@ -92,7 +92,7 @@ Raw spectra describe the full score matrix; centered spectra describe variation 
 | Wikipedia | 20231101 snapshot; en, zh, ja, sw, km, te |
 | PolyMath | en, zh, ja, th, bn, sw, te; shared problem IDs and relative split positions |
 | k | 50 selected next tokens per future |
-| Seed replication | three seeds for OLMo-2 1B token-window runs at n=300; otherwise seed 0 |
+| Seed replication | three seeds for OLMo-2 1B token-window runs at n=300; a separate fixed-48-token check uses 300 seeds per language (supplement below); otherwise seed 0 |
 
 | histories = futures | matrix shape | number of matrices | forward-pass precision |
 |---|---|---|---|
@@ -154,8 +154,8 @@ See [Appendix A4](APPENDIX.md#a4-low-rank-approximation-and-restricted-kl).
 Resource comparisons use Spearman correlations across languages within each checkpoint,
 protocol, and matrix size. Reported p-values are exploratory and unadjusted. Existing
 20-replicate subsampling estimates cover only the original 72 pilot matrices; n=2000 results
-remain point estimates. Independent seed replication is limited to the OLMo-2 1B token-window
-pilot. Subsampling, size checks, and correlation details are in
+remain point estimates. Independent seed replication covers the OLMo-2 1B token-window
+pilot and a separate fixed-48-token check with 300 sampling seeds per language (supplement below). Subsampling, size checks, and correlation details are in
 [Appendix A5](APPENDIX.md#a5-uncertainty-and-comparisons); auxiliary measurement procedures
 are in [Appendix A6](APPENDIX.md#a6-auxiliary-measurements).
 
@@ -348,8 +348,9 @@ Several limits remain:
   subsampling estimates for these 58 large matrices. They are point estimates, not significance
   claims. The 1,440 stored subsampling rows cover only the original 72 pilot matrices; their SDs
   are 0.003–0.018 and are attached only to the matching run tags.
-- Independent seed replication is limited to OLMo-2 1B token-window n=300 runs. Submatrices overlap
-  their parent matrix and do not replace independent data replicates or supply training uncertainty.
+- Independent seed replication covers OLMo-2 1B at n=300: the three-seed token-window pilot
+  and the 300-seed fixed-48-token check below. It does not establish seed stability at n=2000
+  or across models. Submatrices overlap their parent matrix and do not supply training uncertainty.
 - Wikipedia content is not parallel, character and token budgets control different things, and
   token-boundary cuts can include partial characters. The token-matched protocol mitigates one
   alignment issue but does not match all distributions.
@@ -461,3 +462,39 @@ measurements without repeating SVD. See `README.md` for setup and paths.
 
 Golowich, N., Liu, A., and Shetty, A. (2025).
 [Sequences of Logits Reveal the Low Rank Structure of Language Models](https://arxiv.org/abs/2510.24966).
+
+
+# Supplement: 300 sampling seeds with fixed 48-token spans
+
+![Distribution of raw α across 300 sampling seeds per language, with boxplots and all seed estimates. OLMo-2 1B, Wikipedia, exactly 48 tokens for each history and future, n=300, k=50, bf16.](figures/supp/S6_fixed48_alpha_300seeds.png)
+
+This additional check uses sampling seeds 0–299 in each of six languages (1,800 matrices).
+The checkpoint is held fixed: these are data-sampling replicates, not model-training seeds.
+Each matrix has 300 histories and 300 futures, with exactly 48 tokens per span and k=50
+selected next-token columns per future (matrix shape 300 × 15,000). Each article contributes
+to one set only. Raw α uses the same spectral fit as the main report, excluding the largest
+and smallest singular values. This fixed-length protocol differs from the earlier 12–48-token
+window protocol, so their estimates should not be pooled.
+
+| Language | Mean α | Sample SD | Median α | Minimum α | Maximum α |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| English (en) | 0.4668 | 0.0090 | 0.4658 | 0.4473 | 0.5135 |
+| Swahili (sw) | 0.5007 | 0.0111 | 0.5000 | 0.4696 | 0.5640 |
+| Japanese (ja) | 0.5795 | 0.0098 | 0.5791 | 0.5530 | 0.6199 |
+| Chinese (zh) | 0.5904 | 0.0077 | 0.5908 | 0.5691 | 0.6120 |
+| Khmer (km) | 0.6768 | 0.0118 | 0.6763 | 0.6413 | 0.7077 |
+| Telugu (te) | 0.7239 | 0.0118 | 0.7246 | 0.6298 | 0.7515 |
+
+The language medians follow en < sw < ja < zh < km < te. Sample SDs across seeds are
+0.0077–0.0118; these describe sampling spread, not confidence intervals. Individual seed
+estimates can depart substantially: Telugu seed 123 has α=0.6298 (median 0.7246), Swahili
+seed 14 has α=0.5640 (median 0.5000), and English seed 122 has α=0.5135 (median 0.4658).
+All values are retained. Their spectra and input samples have not been inspected here, so
+this distribution alone does not establish whether the extremes reflect unusual sampled
+content, spectral structure, numerical effects, or fit sensitivity.
+
+Sources: [per-seed estimates](../results/seed_variability/fixed48_alpha_300seeds.csv),
+[original figure PDF](../results/seed_variability/fixed48_alpha_300seeds.pdf),
+[sampling script](../scripts/seed_variability.py), and
+[plotting script](../scripts/plot_basic_seed_variability.py).
+The 1,800 additional matrices are separate from the 168 configured runs audited above.

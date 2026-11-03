@@ -115,12 +115,38 @@ The experiment grid (models, languages, n, k, seeds) lives in `configs/experimen
 
 ```bash
 scripts/sync_hpc.sh push all     # first copy (rsync)
-scripts/sync_hpc.sh sync node-a  # two-way sync; runs built on the node come back
+scripts/sync_hpc.sh sync node-a  # two-way sync of code and analysis results
 ```
 
 The script asks for your HPC user name once, or reads it from `MATHHPC_USER`. It uses your SSH keys
 if they work; otherwise it asks for the password once and keeps it in memory only. `.git`, `.venv`
-and `logs/` are not synced.
+and `logs/` are not synced. All `*.npy` files, `results/matrices/`, `results/reproduction/*/blocks/`, and
+`results/scale10k/` are excluded in every mode (`sync`, `resync`, `push`, `pull`). Analysis JSON
+and figures outside the excluded directories still sync. Fetch raw matrices separately if needed.
+
+After stopping any sync process started with the old script, you can delete local `.npy` files
+without propagating those deletions through this updated script. Unison ignores these paths even
+if they were previously synced. Rsync exclusions protect remote copies from `push --delete`.
+Ordinary code and JSON deletions still sync. Delete only matrix files or the explicitly excluded
+directories above: Unison child ignores do not protect against deleting an ancestor such as
+`results/` or `results/reproduction/` wholesale.
+Do not use an old copy of the script, a separate Unison profile, or rsync with `--delete-excluded`
+for this cleanup. `.gitignore` alone does not protect files from synchronization.
+
+To preview local matrix files, run this **from the local repository**:
+
+```bash
+find results -type f -name '*.npy' -print
+```
+
+Once the corresponding files have been verified on node-b, delete only those local files:
+
+```bash
+find results -type f -name '*.npy' -delete
+```
+
+This leaves JSON metadata and other results in place. Local matrix-dependent analysis and
+checkpoint resumption require fetching the matrix data again.
 
 ## What is computed
 
