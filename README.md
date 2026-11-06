@@ -43,6 +43,10 @@ analysis and report generation run separately. The tutorial below shows the actu
 
 ## Quick tutorial
 
+For a small local walkthrough, see [`pipe_demo/pipeline_demo.ipynb`](pipe_demo/pipeline_demo.ipynb).
+It uses SmolLM2-135M and ten hand-written histories/futures to build and inspect a 10 × 50 matrix
+with the project's `lrm` functions; it does not download the experiment datasets.
+
 **On Google Colab:** open [`colab.ipynb`](colab.ipynb) via
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/noorainnoorani/CMSC723_Low_Rank_Logits_of_Different_Languages/blob/main/colab.ipynb).
 Colab asks to authorize GitHub because the repository is private. The notebook clones the repository,
