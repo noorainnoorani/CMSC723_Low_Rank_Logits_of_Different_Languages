@@ -232,4 +232,5 @@ Run tags encode every setting that distinguishes runs, for example
 
 `data/`, `logs/` and every `*.npy` file (the raw matrices, 48.23 GB) are gitignored. They can be
 rebuilt with `prepare.py`, `run_matrices.py`, and `run_scale.py`. `results/summary_cache/` (singular
-values and other SVD summaries per run) is also gitignored, but `sync_hpc.sh` syncs it.
+values and other SVD summaries per run, about 7 MB) is committed, so spectra and fits can be
+reused without the raw matrices.
