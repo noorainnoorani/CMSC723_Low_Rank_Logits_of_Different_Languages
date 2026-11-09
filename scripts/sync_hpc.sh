@@ -25,15 +25,16 @@ SSH_OPTS=(-o ConnectTimeout=15 -o ServerAliveInterval=30)
 # Not synced: environments, caches, logs, git metadata, and raw matrix/checkpoint data.
 # Keep these exclusions in BOTH tools: local cleanup must never delete remote matrices.
 # rsync excludes also protect destination files from --delete; do not add --delete-excluded.
-# data/ and analysis JSON/figures are still synced; fetch matrices separately when needed.
+# data/, analysis JSON/figures and results/summary_cache/ (cached SVD summaries) are still synced;
+# fetch matrices separately when needed.
 UNISON_IGNORES=(
-    -ignore 'Path .git' -ignore 'Path .venv' -ignore 'Path logs' -ignore 'Path results/summary_cache'
+    -ignore 'Path .git' -ignore 'Path .venv' -ignore 'Path logs'
     -ignore 'Name *.npy' -ignore 'Path results/matrices'
     -ignore 'Path results/reproduction/*/blocks' -ignore 'Path results/scale10k'
     -ignore 'Name __pycache__' -ignore 'Name *.tmp' -ignore 'Name .ipynb_checkpoints'
 )
 RSYNC_EXCLUDES=(
-    --exclude='/.git' --exclude='/.venv' --exclude='/logs' --exclude='/results/summary_cache'
+    --exclude='/.git' --exclude='/.venv' --exclude='/logs'
     --exclude='*.npy' --exclude='/results/matrices'
     --exclude='/results/reproduction/*/blocks' --exclude='/results/scale10k'
     --exclude='__pycache__' --exclude='*.tmp' --exclude='.ipynb_checkpoints'
