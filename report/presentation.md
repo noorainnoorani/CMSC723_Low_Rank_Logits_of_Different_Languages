@@ -279,11 +279,11 @@ section.sample-inputs th, section.sample-inputs td { padding: 6px 7px; }
 
 <div class="figure">
 
-![height:330px](../results/figures/sv_en_olmo2-1b_n300_vs_n2000.png)
+![height:310px](../results/figures/sv_en_olmo2-1b_n300_vs_n2000.png)
 
 </div>
 
-<span class="small">OLMo-2 1B · Wikipedia English · 12–48-token windows · $k=50$ · seed 0; $n=300$ in float32, $n=2000$ in bf16. **Points:** $\sigma_i/(n\sqrt{k})$ (the matrix is $n\times nk$); $\sigma_1\approx12.8$ is omitted and excluded from the fit. **Dashed:** fit $\log\sigma_i=c-\alpha\log(i/n)+\beta\log((n-i)/n)$, $i=2,\dots,n-1$.</span>
+<span class="small">OLMo-2 1B · Wikipedia English · 12–48-token windows · $k=50$ · seed 0; $n=300$ float32, $n=2000$ bf16. **Points:** $\sigma_i/(n\sqrt{k})$; $\sigma_1\approx12.8$ omitted (also excluded from the fit). **Dashed:** tail-corrected power-law fit over $i=2,\dots,n-1$.</span>
 
 - The first ~10 singular values nearly coincide; beyond them $n=2000$ decays faster, so **α rises from 0.459 to 0.521**.
 - The fitted α depends on $n$, so we compare languages only at equal $n$.
