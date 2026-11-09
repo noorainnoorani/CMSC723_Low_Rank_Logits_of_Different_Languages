@@ -16,6 +16,8 @@ PROTECTED = (
     "results/scale10k/run/matrix.partial.npy",
     "results/scale10k/run/progress.json",
 )
+# Ordinary analysis output that must sync, including deletions.
+SYNCED = ("results/tables/summary.json", "results/summary_cache/run.json")
 
 
 def options(array):
@@ -41,7 +43,7 @@ class SyncMatrixProtectionTests(unittest.TestCase):
         Path(self.env["UNISON"]).mkdir()
         for root in (self.local, self.remote):
             (root / "README.md").write_text("project\n")
-            for name in (*PROTECTED, "results/tables/summary.json"):
+            for name in (*PROTECTED, *SYNCED):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text("original\n")
@@ -57,15 +59,15 @@ class SyncMatrixProtectionTests(unittest.TestCase):
         shutil.rmtree(self.local / "results/matrices")
         shutil.rmtree(self.local / "results/reproduction/model/blocks")
         shutil.rmtree(self.local / "results/scale10k")
-        (self.local / "results/tables/summary.json").write_text("updated summary\n")
+        for name in SYNCED:
+            (self.local / name).write_text("updated summary\n")
 
     def assert_protected(self):
         for name in PROTECTED:
             self.assertEqual((self.remote / name).read_text(), "original\n", name)
             self.assertFalse((self.local / name).exists(), name)
-        self.assertEqual(
-            (self.remote / "results/tables/summary.json").read_text(), "updated summary\n"
-        )
+        for name in SYNCED:
+            self.assertEqual((self.remote / name).read_text(), "updated summary\n", name)
 
     @unittest.skipUnless(shutil.which("rsync"), "rsync is not installed")
     def test_push_delete_and_pull_preserve_excluded_data(self):
@@ -97,9 +99,11 @@ class SyncMatrixProtectionTests(unittest.TestCase):
         command = ["unison", str(self.local), str(self.remote), "-batch", "-log=false"]
         self.run_tool(command)
         self.clean_local()
-        (self.local / "results/tables/summary.json").unlink()
+        for name in SYNCED:
+            (self.local / name).unlink()
         self.run_tool([*command, *options("UNISON_IGNORES")])
-        self.assertFalse((self.remote / "results/tables/summary.json").exists())
+        for name in SYNCED:
+            self.assertFalse((self.remote / name).exists(), name)
         for name in PROTECTED:
             self.assertEqual((self.remote / name).read_text(), "original\n", name)
             self.assertFalse((self.local / name).exists(), name)

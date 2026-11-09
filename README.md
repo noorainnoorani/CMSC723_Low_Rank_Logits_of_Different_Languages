@@ -126,7 +126,8 @@ The script asks for your HPC user name once, or reads it from `MATHHPC_USER`. It
 if they work; otherwise it asks for the password once and keeps it in memory only. `.git`, `.venv`
 and `logs/` are not synced. All `*.npy` files, `results/matrices/`, `results/reproduction/*/blocks/`, and
 `results/scale10k/` are excluded in every mode (`sync`, `resync`, `push`, `pull`). Analysis JSON
-and figures outside the excluded directories still sync. Fetch raw matrices separately if needed.
+and figures outside the excluded directories, including `results/summary_cache/`, still sync. Fetch
+raw matrices separately if needed.
 
 After stopping any sync process started with the old script, you can delete local `.npy` files
 without propagating those deletions through this updated script. Unison ignores these paths even
@@ -230,5 +231,5 @@ Run tags encode every setting that distinguishes runs, for example
 `wikipedia_olmo2-1b_te_chars7-29_H300_F300_k50_s0` (model, language, length protocol, sizes, seed).
 
 `data/`, `logs/` and every `*.npy` file (the raw matrices, 48.23 GB) are gitignored. They can be
-rebuilt with `prepare.py`, `run_matrices.py`, and `run_scale.py`. `results/summary_cache/` is also
-gitignored and excluded by `sync_hpc.sh`; copy it separately to reuse completed SVD results.
+rebuilt with `prepare.py`, `run_matrices.py`, and `run_scale.py`. `results/summary_cache/` (singular
+values and other SVD summaries per run) is also gitignored, but `sync_hpc.sh` syncs it.
