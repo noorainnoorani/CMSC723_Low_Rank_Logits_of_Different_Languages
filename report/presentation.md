@@ -208,6 +208,18 @@ Append $z$ to $g$ and repeat. $h_*$ is the target; $h_i$ are unrelated basis his
 
 ---
 
+# Model architecture: OLMo-2 and Qwen3
+
+<div class="figure">
+
+![width:1050px](figures/presentation/model-architecture.drawio.svg)
+
+</div>
+
+<span class="small">Numbers are per model size, in the order in each title; from each `config.json`. Block order: Transformers 5.19 source. Step-0 OLMo-2 1B has the trained 1B's config. Each matrix entry uses the last token's logits, mean-centered. Layout follows [Raschka's LLM Architecture Gallery](https://sebastianraschka.com/llm-architecture-gallery/).</span>
+
+---
+
 # PolyMath: sampling parallel questions
 
 - Use the same question IDs and history/future assignment across languages.
@@ -260,6 +272,21 @@ section.sample-inputs th, section.sample-inputs td { padding: 6px 7px; }
 | Telugu | రాష్ట్రం ఆరవ ముఖ్యమంత్రిగా జలగం వెంగళరావు ప్రమాణ స్వీకారం (10 డెసెంబర్ 1973 | వర్షాకాలంలో వేయడం జరుగుతుంది. ఖరీఫ్ పంటల సాగు వేయడం వర్షాకాలం ప్రారంభంతో |
 
 <span class="small">Wikipedia · character windows · OLMo-2 1B · $n=2000$ · seed 0</span>
+
+---
+
+# Our spectra: power-law fit at $n=300$ and $n=2000$
+
+<div class="figure">
+
+![height:330px](../results/figures/sv_en_olmo2-1b_n300_vs_n2000.png)
+
+</div>
+
+<span class="small">OLMo-2 1B · Wikipedia English · 12–48-token windows · $k=50$ · seed 0; $n=300$ in float32, $n=2000$ in bf16. **Points:** $\sigma_i/(n\sqrt{k})$ (the matrix is $n\times nk$); $\sigma_1\approx12.8$ is omitted and excluded from the fit. **Dashed:** fit $\log\sigma_i=c-\alpha\log(i/n)+\beta\log((n-i)/n)$, $i=2,\dots,n-1$.</span>
+
+- The first ~10 singular values nearly coincide; beyond them $n=2000$ decays faster, so **α rises from 0.459 to 0.521**.
+- The fitted α depends on $n$, so we compare languages only at equal $n$.
 
 ---
 
