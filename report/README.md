@@ -12,4 +12,4 @@ See the [root README](../README.md) for the project overview and reproduction in
 
 Preview `presentation.md` with the Marp VS Code extension. The `Build slides PDF` GitHub Actions workflow generates `report/presentation.pdf` when the deck or referenced figures change. On the default branch it commits the PDF when changed; pull requests and other branches can download it from the workflow run's `presentation-pdf` artifact. Automatic pushes require Actions write permission and compatible branch protection. The workflow can also be run manually.
 
-The diagram `figures/presentation/matrix-workflow.drawio.svg` contains draw.io editing data and can be opened in diagrams.net or a compatible VS Code extension.
+The diagrams `figures/presentation/matrix-workflow.drawio.svg` and `figures/presentation/model-architecture.drawio.svg` contain draw.io editing data and can be opened in diagrams.net or a compatible VS Code extension.
