@@ -9,7 +9,6 @@ __pycache__/
 data/
 logs/
 results/**/*.npy
-results/summary_cache/
 *.tmp
 
 # Resumable experiment state and sampled source text (kept locally)
