@@ -2,7 +2,7 @@
 
 English wiki experiment for Golowich, Liu and Shetty (2025), Section 3 / Appendix A.1
 ([paper](https://arxiv.org/html/2510.24966v1)), separate from the 168-matrix multilingual grid.
-Five models have completed analyses. Mamba is still in progress.
+All six models have completed analyses.
 
 ![Completed full matrices](../figures/reproduction_models.png)
 
@@ -18,11 +18,12 @@ future-only distribution, independent of the history. Values below come from `<m
 | OLMo-2 1B, step 0 | 0.374 | 0.359 | 0.403 | 0.327 | 0.242 | 0.146 | 0.396 |
 | Llama-3.2 1B | 0.573 | 0.528 | 0.568 | 0.198 | 0.108 | 0.070 | 0.521 |
 | Gemma-3 1B | 0.565 | 0.519 | 0.563 | 0.211 | 0.110 | 0.071 | 0.544 |
+| Mamba 1.4B | 0.563 | 0.527 | 0.571 | 0.220 | 0.112 | 0.068 | 0.603 |
 | OLMo-2 7B | 0.536 | 0.511 | 0.548 | 0.268 | 0.158 | 0.106 | 0.665 |
 
 The paper-style fit drops the largest singular value and renumbers the rest from 1. The repository
 fit retains the original indices and also drops the smallest value. Both are saved; their different
-exponents do not establish which convention the paper's code used. Across all five sizes and models,
+exponents do not establish which convention the paper's code used. Across all five sizes and six models,
 exact truncated SVD and randomized `torch.svd_lowrank` KL differ by at most 0.0047 nats.
 
 ![OLMo-2 1B downsizing](../figures/reproduction_olmo1b.png)
@@ -81,12 +82,12 @@ CUDA_VISIBLE_DEVICES=0 USE_HUB_KERNELS=1 uv run --frozen --extra mamba \
   --precision fp32-fp16 --max-chunk 32 --chunk-tokens 12000 --checkpoint-seconds 300
 ```
 
-Use the same sample hash as above. The first kernel load requires network access. Mamba's completed
-spectra and KL are not available yet; mixed precision's effect on these metrics has not been evaluated.
+Use the same sample hash as above. The first kernel load requires network access. Mamba's results are in
+the table above; mixed precision's effect on these metrics has not been evaluated.
 
 `run.json` records the model commit, sample hash, prefix and token lengths. `analysis.json` stores
 both fits, spectra and KL curves for every size. `samples.json`, `topk.npy`, `topk_vals.npy` and
 `blocks/` are gitignored; rebuilding each full matrix needs about 20 GB of disk. Analysis uses a
 resident GPU matrix if it fits, otherwise streams columns. Randomized SVD records `null` if its
-allocation fails; the recorded five-model analyses contain this calculation. Hardware and batching
+allocation fails; the recorded six-model analyses contain this calculation. Hardware and batching
 can affect floating-point results; input identity alone does not promise bitwise agreement.
