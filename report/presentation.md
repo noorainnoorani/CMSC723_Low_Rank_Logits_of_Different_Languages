@@ -208,6 +208,18 @@ Append $z$ to $g$ and repeat. $h_*$ is the target; $h_i$ are unrelated basis his
 
 ---
 
+# Sampling protocols: splitting a window
+
+<div class="figure">
+
+![height:480px](figures/presentation/sampling-protocols.drawio.svg)
+
+</div>
+
+<span class="small">**Token-matched** = character protocol with per-language ranges matched to English token counts. **Fixed 48 tokens** = 300-seed supplement only.</span>
+
+---
+
 # Model architecture: OLMo-2 and Qwen3
 
 <div class="figure">
