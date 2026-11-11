@@ -291,11 +291,13 @@ section.sample-inputs th, section.sample-inputs td { padding: 6px 7px; }
 
 <div class="figure">
 
-![height:310px](../results/figures/sv_en_olmo2-1b_n300_vs_n2000.png)
+![height:250px](../results/figures/sv_en_olmo2-1b_n300_vs_n2000.png)
 
 </div>
 
-<span class="small">OLMo-2 1B · Wikipedia English · 12–48-token windows · $k=50$ · seed 0; $n=300$ float32, $n=2000$ bf16. **Points:** $\sigma_i/(n\sqrt{k})$; $\sigma_1\approx12.8$ omitted (also excluded from the fit). **Dashed:** tail-corrected power-law fit over $i=2,\dots,n-1$.</span>
+$$\log\sigma_i = c - \alpha\log\frac{i}{n} + \beta\log\frac{n-i}{n},\qquad i=2,\dots,n-1,\ \text{weights } 1/i$$
+
+<span class="small">OLMo-2 1B · Wikipedia English · 12–48-token windows · $k=50$ · seed 0; $n=300$ float32, $n=2000$ bf16. **Points:** $\sigma_i/(n\sqrt{k})$; $\sigma_1\approx12.8$ omitted (also excluded from the fit). **Dashed:** the weighted least-squares fit above; the $\beta$ term absorbs the drop at the tail, and the scaling only shifts $c$.</span>
 
 - The first ~10 singular values nearly coincide; beyond them $n=2000$ decays faster, so **α rises from 0.459 to 0.521**.
 - The fitted α depends on $n$, so we compare languages only at equal $n$.
