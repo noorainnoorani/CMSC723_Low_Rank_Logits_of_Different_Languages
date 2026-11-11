@@ -14,6 +14,8 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--matrices", default=str(MATRIX_DIR))
 ap.add_argument("--out", default=str(TABLES))
 ap.add_argument("--figs", default=str(EXPLORE_FIGS))
+ap.add_argument("--fixed-seeds", type=int, default=1,
+                help="include fixed-token seed-variability runs with seed below this (0 = none)")
 args = ap.parse_args()
 
 LANGS = yaml.safe_load((ROOT / "configs/languages.yaml").read_text())
@@ -23,9 +25,9 @@ def slug(text):
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
 
-cache = MATRIX_DIR.parent / "summary_cache"; cache.mkdir(parents=True, exist_ok=True)
+cache = Path(args.matrices).parent / "summary_cache"; cache.mkdir(parents=True, exist_ok=True)
 rows, spectra, errors = [], {}, {}
-for meta, npy in load_runs(args.matrices):
+for meta, npy in load_runs(args.matrices, fixed_seeds=args.fixed_seeds):
     c = cache / f"{meta['tag']}.json"
     if c.exists() and c.stat().st_mtime > npy.stat().st_mtime:
         summ = json.loads(c.read_text())
@@ -36,6 +38,7 @@ for meta, npy in load_runs(args.matrices):
     spectra[key] = (np.array(summ["sv"]), np.array(summ["sv_centered"]))
     errors[key] = summ["errors"]
     lang = meta["lang"]
+    resource = LANGS.get(lang, {})  # languages without resource proxies get NaN and drop out of the correlations
     rows.append(dict(
         protocol=meta["protocol"], model=meta["model"], lang=lang, n=meta["n_hist"], k=meta["k"], seed=meta["seed"],
         alpha=summ["alpha"], alpha_centered=summ["alpha_centered"],
@@ -45,7 +48,7 @@ for meta, npy in load_runs(args.matrices):
         sigma1_share=summ["sigma1_share"],
         **{f"kl_r{e['rank']}": e["kl"] for e in summ["errors"]},
         hist_tokens=np.mean(meta["hist_tokens"]), fut_tokens=np.mean(meta["fut_tokens"]),
-        cc_share_pct=LANGS[lang]["cc_share_pct"], wiki_articles=LANGS[lang]["wiki_articles"],
+        cc_share_pct=resource.get("cc_share_pct", np.nan), wiki_articles=resource.get("wiki_articles", np.nan),
     ))
 df = pd.DataFrame(rows)
 df.to_csv(Path(args.out) / "summary.csv", index=False)
@@ -58,7 +61,7 @@ df0 = df[df.seed == 0]
 
 # Correlation of exponent with resource level
 corr = []
-for (proto, model, n), g in df0.groupby(["protocol", "model", "n"]):
+for (proto, model, n), g in df0.dropna(subset=["cc_share_pct"]).groupby(["protocol", "model", "n"]):
     if len(g) >= 4:
         for metric in ["alpha", "alpha_centered", "eff_rank_centered", "kl_r10"]:
             rho, p = stats.spearmanr(np.log(g.cc_share_pct), g[metric])
@@ -95,7 +98,7 @@ for (proto, model, n), g in df0.groupby(["protocol", "model", "n"]):
     fig.tight_layout(); fig.savefig(Path(args.figs) / f"kl_{slug(proto)}_{slug(model)}_n{n}.png", dpi=150); plt.close(fig)
 
 # Exponent vs resource level
-for (proto, n), g in df0.groupby(["protocol", "n"]):
+for (proto, n), g in df0.dropna(subset=["cc_share_pct"]).groupby(["protocol", "n"]):
     models = sorted(set(g.model))
     fig, axes = plt.subplots(1, 2, figsize=(10, 4), sharex=True)
     for metric, ax in zip(["alpha", "alpha_centered"], axes):
