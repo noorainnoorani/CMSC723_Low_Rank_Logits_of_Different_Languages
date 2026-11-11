@@ -4,6 +4,7 @@ Every run is a pair <tag>.npy / <tag>.json in one directory (default results/mat
 encodes everything that distinguishes runs, so no two configurations can collide.
 """
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -29,6 +30,9 @@ def protocol(meta):
     """Human-readable length protocol, used to group runs in tables and figures."""
     if meta["source"] == "polymath":
         p = "PolyMath (parallel)"
+    elif meta.get("fixed_tokens"):
+        # Seed-variability runs (scripts/seed_variability.py): every history and future has exactly this many tokens.
+        p = f"fixed {meta['fixed_tokens']} tokens"
     elif meta.get("units", "chars") == "tokens":
         p = "token window"
     elif meta.get("token_matched_to"):
@@ -38,10 +42,24 @@ def protocol(meta):
     return p + (" · untrained" if "@" in meta["model"] else "")
 
 
-def load_runs(directory=MATRIX_DIR):
-    """Yield (meta, npy_path) for every saved run; meta gains 'protocol', 'base_model', 'revision'."""
+FIXED_TAG = re.compile(r"_fixed\d+_.*_s(\d+)(?:_|$)")
+
+
+def load_runs(directory=MATRIX_DIR, fixed_seeds=0):
+    """Yield (meta, npy_path) for every saved run; meta gains 'protocol', 'base_model', 'revision'.
+
+    Fixed-token seed-variability runs (thousands of them) are skipped unless their seed is below
+    `fixed_seeds`; the filter reads the file name, so skipped runs' large JSONs are never parsed."""
     for p in sorted(Path(directory).glob("*.json")):
+        fixed = FIXED_TAG.search(p.stem)
+        if fixed and int(fixed.group(1)) >= fixed_seeds:
+            continue
         meta = json.loads(p.read_text())
+        if meta.get("fixed_tokens"):
+            n = meta["fixed_tokens"]
+            meta.setdefault("units", "tokens")
+            meta.setdefault("hist_tokens", [n] * meta["n_hist"])
+            meta.setdefault("fut_tokens", [n] * meta["n_fut"])
         meta.setdefault("units", "chars")
         meta["protocol"] = protocol(meta)
         meta["base_model"], _, meta["revision"] = meta["model"].partition("@")
