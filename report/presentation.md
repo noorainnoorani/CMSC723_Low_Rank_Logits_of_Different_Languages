@@ -97,7 +97,7 @@ $$L_{h,(f,z)}=\ell(z\mid h\oplus f),\qquad
 
 - Singular values decay approximately as $\sigma_i\approx C i^{-\alpha}$; larger α means faster decay
 - Original paper: OLMo-7B spectrum, **α ≈ 0.536**; curves compare matrix sizes
-- Also compare a rank-$r$ approximation with the original predictions using KL divergence
+- Also compare a rank-$r$ approximation with the original predictions using KL divergence, $\mathrm{KL}(P\,\|\,Q)=\sum_x P(x)\log\frac{P(x)}{Q(x)}$
 
 <span class="small">Figure 2 from [Golowich, Liu & Shetty (2025), §3.1](https://arxiv.org/html/2510.24966v1). α is a fitted descriptive statistic, not itself a dimension count.</span>
 
@@ -348,18 +348,81 @@ section.sample-inputs th, section.sample-inputs td { padding: 6px 7px; }
 
 ---
 
-# Result 4: metrics describe different properties
+# Result 4: why look beyond raw α?
+
+Results 1–3 compare languages by **raw α** only. Two concerns:
+
+- **Raw $L$ is almost one component.** $\sigma_1$ holds ~99% of the energy and barely depends on the history; it mainly says which candidates are likely in general.
+- **α is a fitted slope.** It summarizes a finite spectrum; it does not say whether a low-rank matrix actually reproduces the predictions.
+
+**Question:** do the language differences remain if we (a) remove the shared component, or (b) measure prediction error directly?
+
+- (a) **Centered effective rank** — spread of the history-dependent spectrum, no fit (4a–4b)
+- (b) **Rank-10 restricted KL** — prediction error after compressing to 10 components (4c)
+
+---
+
+# Result 4a: centering removes the history-independent part
+
+$$L^{\mathrm{c}}_{i,(j,t)} = L_{i,(j,t)} - \tfrac{1}{|H|}\textstyle\sum_{i'} L_{i',(j,t)}$$
 
 <div class="figure">
 
-![height:300px](figures/main/fig6_rank_and_kl.png)
+![height:220px](figures/main/fig6a_centering_effect.png)
 
 </div>
 
-<span class="small">**X-axis:** language; each line is a trained model. **Left:** effective rank / $n$ after subtracting each column's mean across histories; higher means a more spread-out spectrum. **Right:** rank-10 approximation KL; lower means closer predictions over the selected 50 tokens.</span>
+- Each column loses its mean over the 2000 histories; only **how the score changes with the history** remains.
+- $\sigma_1$: 12.8 → 0.29; the rest barely changes. Effective rank: **379 → 1520** ($0.19n \to 0.76n$).
 
-- English has the highest centered effective rank in all four models.
-- KL is restricted to the 50 candidates, not full-vocabulary loss; the two panels measure different properties.
+<span class="small">OLMo-2 1B · English · token window · $n=2000$. **Right:** $p_i=\sigma_i/\sum_j\sigma_j$; effective rank $=\exp(-\sum_i p_i\log p_i)$ ($=n$ if uniform). The last centered singular value (≈0) is not plotted.</span>
+
+---
+
+# Result 4b: centered spectra differ in shape across languages
+
+<div class="figure">
+
+![height:230px](figures/main/fig6b_centered_spectra.png)
+
+</div>
+
+<span class="small">OLMo-2 1B · token window · $n=2000$. **Left:** $n\cdot p_i$ (dotted = uniform). **Right:** $p_i$ / English $p_i$; above 1 = more weight than English.</span>
+
+- Other languages put **1.5–2.4×** English's weight on $i=1$; km, te, sw shift weight from the tail ($i \gtrsim 600$) to $i\approx 10$–$500$.
+- More concentrated $p$ → lower entropy → lower effective rank: en **0.76n**, te **0.66n**.
+
+---
+
+# Result 4c: restricted KL measures low-rank prediction error
+
+1. Truncate the SVD of **raw** $L$ (not $L^{\mathrm{c}}$) to rank 10 → $L_{10}$.
+2. For each pair (history $i$, future $j$), softmax the 50 candidate scores of $L$ and $L_{10}$ → $P_{ij}$, $Q_{ij}$.
+3. KL per pair, then a **plain mean over all $|H||F|$ pairs** (nats); **higher = 10 components lose more**:
+
+$$\mathrm{KL}_{ij}=\sum_{t=1}^{50}P_{ijt}\log\frac{P_{ijt}}{Q_{ijt}},\qquad \overline{\mathrm{KL}}=\frac{1}{|H|\,|F|}\sum_{i,j}\mathrm{KL}_{ij}$$
+
+<div class="figure">
+
+![height:185px](figures/main/fig6c_restricted_kl.png)
+
+</div>
+
+<span class="small">Fixed candidates per future, so not full-vocabulary loss; the SVD minimizes Frobenius error, not KL. Wikipedia · token window · $n=2000$.</span>
+
+---
+
+# Result 4d: takeaways
+
+<div class="figure">
+
+![height:220px](figures/main/fig6_rank_and_kl.png)
+
+</div>
+
+- **Robust:** English has the highest centered effective rank in all four models, consistent with its lowest raw α.
+- **Metric-dependent:** KL orders languages differently (Qwen3-0.6B: zh > en; Qwen3-8B: sw, zh highest), so “language X is low-dimensional” needs a stated metric.
+- **Not low-rank:** the history-dependent part spans 66–83% of $n$, and rank 10 still loses 0.06–0.30 nats.
 
 ---
 

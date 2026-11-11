@@ -6,11 +6,12 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from .config import MEASUREMENTS, TABLES
+from .config import MEASUREMENTS, RESULTS, TABLES
 from .style import COLORS, INK, MUTED, plt
 
 MODELS = ["olmo2-1b", "qwen3-0.6b"]
 WIKI_LANGS = ["en", "zh", "ja", "sw", "km", "te"]
+SUMMARY_CACHE = RESULTS / "summary_cache"
 
 
 def load_table():
@@ -125,16 +126,98 @@ def training_baseline(table):
     return fig
 
 
+MODEL_STYLES = list(zip(ALL_MODELS, ["o", "s", "^", "D"], [INK, "#2a78d6", MUTED, "#eb6834"]))
+
+
+def _token_window(table, model, n=2000):
+    return table[(table.model == model) & (table.protocol == "token window") & (table.n == n) & (table.seed == 0)].set_index("lang")
+
+
+def _plot_centered_rank(ax, table):
+    for model, marker, color in MODEL_STYLES:
+        ax.plot(range(len(WIKI_LANGS)), _token_window(table, model).loc[WIKI_LANGS, "eff_rank_centered"] / 2000,
+                marker=marker, color=color, label=model)
+    ax.set_xticks(range(len(WIKI_LANGS)), WIKI_LANGS); ax.legend(frameon=False, fontsize=8)
+    ax.set_ylabel("centered effective rank / n"); ax.set_title("History-dependent spectral dimension", fontsize=10)
+
+
+def _plot_restricted_kl(ax, table):
+    for model, marker, color in MODEL_STYLES:
+        ax.plot(range(len(WIKI_LANGS)), _token_window(table, model).loc[WIKI_LANGS, "kl_r10"],
+                marker=marker, color=color, label=model)
+    ax.set_xticks(range(len(WIKI_LANGS)), WIKI_LANGS); ax.legend(frameon=False, fontsize=8)
+    ax.set_ylabel("mean KL at rank 10 (nats)"); ax.set_title("Restricted top-50-token distributions", fontsize=10)
+
+
 def rank_and_kl(table):
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
-    for model, marker, color in zip(ALL_MODELS, ["o", "s", "^", "D"], [INK, "#2a78d6", MUTED, "#eb6834"]):
-        d = table[(table.model == model) & (table.protocol == "token window") & (table.n == 2000) & (table.seed == 0)].set_index("lang")
-        axes[0].plot(range(len(WIKI_LANGS)), d.loc[WIKI_LANGS, "eff_rank_centered"] / 2000, marker=marker, color=color, label=model)
-        axes[1].plot(range(len(WIKI_LANGS)), d.loc[WIKI_LANGS, "kl_r10"], marker=marker, color=color, label=model)
-    for ax in axes:
-        ax.set_xticks(range(len(WIKI_LANGS)), WIKI_LANGS); ax.legend(frameon=False, fontsize=8)
-    axes[0].set_ylabel("centered effective rank / n"); axes[0].set_title("History-dependent spectral dimension", fontsize=10)
-    axes[1].set_ylabel("mean KL at rank 10 (nats)"); axes[1].set_title("Restricted top-50-token distributions", fontsize=10)
+    _plot_centered_rank(axes[0], table)
+    _plot_restricted_kl(axes[1], table)
     fig.suptitle("Wikipedia, token window, n=2000", fontsize=11)
+    fig.tight_layout()
+    return fig
+
+
+SV_POINTS = dict(s=7, alpha=0.85, linewidths=0, zorder=2)  # singular values are drawn as points, as in plot_singular_values.py
+
+
+def _summary(model, lang, n=2000):
+    tag = f"wikipedia_{model}_{lang}_tokens12-48_H{n}_F{n}_k50_s0_bfloat16"
+    return json.loads((SUMMARY_CACHE / f"{tag}.json").read_text())
+
+
+def centering_effect(model="olmo2-1b", lang="en"):
+    """Raw vs. history-centered singular values of one matrix, and the normalized
+    distribution p_i = s_i / sum(s) whose entropy defines effective rank."""
+    d = _summary(model, lang)
+    n = len(d["sv"])
+    i = np.arange(1, n + 1)
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
+    for key, color, label, rank in [("sv", MUTED, "raw L", d["eff_rank"]),
+                                    ("sv_centered", "#2a78d6", "centered Lᶜ", d["eff_rank_centered"])]:
+        s = np.array(d[key])[:n - 1]  # centering leaves rank n-1, so the centered σₙ is ~0; omit it for both
+        axes[0].scatter(i[:n - 1], s, color=color, label=label, **SV_POINTS)
+        axes[1].scatter(i[:n - 1], s / s.sum(), color=color, label=f"{label}: effective rank {rank:.0f} ({rank / n:.2f}n)", **SV_POINTS)
+    axes[0].annotate(f"σ₁ = {d['sv'][0]:.1f}\n{100 * d['sigma1_share']:.1f}% of raw energy", (1, d["sv"][0]),
+                     xytext=(12, -14), textcoords="offset points", fontsize=9, va="top")
+    axes[1].axhline(1 / n, color=INK, ls=":", lw=1, label="uniform (effective rank = n)")
+    axes[0].set_ylabel("singular value σᵢ / (n√k)"); axes[0].set_title("Singular values", fontsize=10)
+    axes[1].set_ylabel("pᵢ = σᵢ / Σⱼ σⱼ"); axes[1].set_title("Distribution used for effective rank", fontsize=10)
+    for ax in axes:
+        ax.set_xscale("log"); ax.set_yscale("log")
+        ax.set_xlabel("index i"); ax.legend(frameon=False, fontsize=8, markerscale=2.5)
+    fig.suptitle(f"{model}, Wikipedia {lang}, token window, n={n}", fontsize=11)
+    fig.tight_layout()
+    return fig
+
+
+def centered_spectra(model="olmo2-1b"):
+    """Centered singular-value distributions by language, absolute and relative to English."""
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
+    dist = {}
+    for lang in WIKI_LANGS:
+        s = np.array(_summary(model, lang)["sv_centered"])[:-1]  # drop the ~0 σₙ left by centering
+        dist[lang] = s / s.sum()
+    i = np.arange(1, len(dist["en"]) + 1)
+    for lang, p in dist.items():
+        axes[0].scatter(i, len(p) * p, color=COLORS[lang], label=lang, **SV_POINTS)
+        if lang != "en":
+            axes[1].scatter(i, p / dist["en"], color=COLORS[lang], label=lang, **SV_POINTS)
+    axes[0].axhline(1, color=INK, ls=":", lw=1)
+    axes[1].axhline(1, color=COLORS["en"], ls="--", lw=1, label="en")
+    axes[0].set_ylabel("n · pᵢ  (1 = uniform)"); axes[0].set_title("Centered distribution pᵢ = σᵢ / Σⱼ σⱼ", fontsize=10)
+    axes[1].set_ylabel("pᵢ(language) / pᵢ(en)"); axes[1].set_title("Relative to English", fontsize=10)
+    axes[0].set_yscale("log")
+    for ax in axes:
+        ax.set_xscale("log"); ax.set_xlabel("index i"); ax.legend(frameon=False, fontsize=8, ncol=2, markerscale=2.5)
+    fig.suptitle(f"{model}, Wikipedia, token window, n=2000", fontsize=11)
+    fig.tight_layout()
+    return fig
+
+
+def restricted_kl(table):
+    fig, ax = plt.subplots(figsize=(6.5, 4.2))
+    _plot_restricted_kl(ax, table)
+    ax.set_title("Rank-10 restricted KL · Wikipedia, token window, n=2000", fontsize=10)
     fig.tight_layout()
     return fig

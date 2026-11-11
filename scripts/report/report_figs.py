@@ -56,6 +56,9 @@ plots = [
     ('fig4_scale_and_model_size', figures.scale_and_model_size(table)),
     ('fig5_training_baseline', figures.training_baseline(table)),
     ('fig6_rank_and_kl', figures.rank_and_kl(table)),
+    ('fig6a_centering_effect', figures.centering_effect()),
+    ('fig6b_centered_spectra', figures.centered_spectra()),
+    ('fig6c_restricted_kl', figures.restricted_kl(table)),
 ]
 for name, fig in plots:
     fig.savefig(MAIN_FIGS / f'{name}.png', dpi=150)
