@@ -8,21 +8,24 @@ langs=$1; shift
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 export HF_HOME=/export/hibiki/hf XDG_CACHE_HOME=/export/hibiki/.cache TOKENIZERS_PARALLELISM=false
 export TRITON_HOME=/export/hibiki/cache/triton TRITON_CACHE_DIR=/export/hibiki/cache/triton/cache TORCHINDUCTOR_CACHE_DIR=/export/hibiki/cache/inductor
-log=logs/seed_variability_extra
+log=${LOG:-logs/seed_variability_extra}
+export SEEDS=${SEEDS:-300} LMIN=${LMIN:-48} LOGDIR=$log  # e.g. SEEDS=100 LMIN=12: conventional 12-48 token window
 mkdir -p "$log"
 LANGS="$langs" .venv/bin/python - <<'PY'
 import json, os
 from lrm.config import MATRIX_DIR
-runs = [(s, l) for s in range(300) for l in os.environ['LANGS'].split()
-        if not all((MATRIX_DIR / f'wikipedia_olmo2-1b_{l}_fixed48_H300_F300_k50_s{s}_bfloat16.{e}').exists()
+lmin = int(os.environ['LMIN'])
+d, length = (MATRIX_DIR, 'fixed48') if lmin == 48 else (MATRIX_DIR / 'token_window_seeds', f'tokens{lmin}-48')
+runs = [(s, l) for s in range(int(os.environ['SEEDS'])) for l in os.environ['LANGS'].split()
+        if not all((d / f'wikipedia_olmo2-1b_{l}_{length}_H300_F300_k50_s{s}_bfloat16.{e}').exists()
                    for e in ('json', 'npy'))]
-json.dump(runs, open('logs/seed_variability_extra/tasks.json', 'w'))
+json.dump(runs, open(os.environ['LOGDIR'] + '/tasks.json', 'w'))
 print('Remaining matrices:', len(runs), flush=True)
 PY
 i=0; n=$#; pids=()
 for gpu in "$@"; do
   CUDA_VISIBLE_DEVICES=$gpu nice -n 5 .venv/bin/python -u scripts/seed_variability.py \
-    --worker "$i" --workers "$n" --tasks "$log/tasks.json" > "$log/gpu$gpu.log" 2>&1 &
+    --worker "$i" --workers "$n" --l-min "$LMIN" --tasks "$log/tasks.json" > "$log/gpu$gpu.log" 2>&1 &
   pids+=("$!"); i=$((i + 1))
 done
 status=0

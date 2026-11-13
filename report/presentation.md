@@ -216,7 +216,7 @@ Append $z$ to $g$ and repeat. $h_*$ is the target; $h_i$ are unrelated basis his
 
 </div>
 
-<span class="small">**Token-matched** = character protocol with per-language ranges matched to English token counts. **Fixed 48 tokens** = 300-seed supplement only.</span>
+<span class="small">**Token-matched** = character protocol with per-language ranges matched to English token counts.</span>
 
 ---
 
@@ -291,16 +291,16 @@ section.sample-inputs th, section.sample-inputs td { padding: 6px 7px; }
 
 <div class="figure">
 
-![height:250px](../results/figures/sv_en_olmo2-1b_n300_vs_n2000.png)
+![height:500px](../results/figures/sv_en_olmo2-1b_n300_vs_n2000.png)
 
 </div>
 
 $$\log\sigma_i = c - \alpha\log\frac{i}{n} + \beta\log\frac{n-i}{n},\qquad i=2,\dots,n-1,\ \text{weights } 1/i$$
 
-<span class="small">OLMo-2 1B · Wikipedia English · 12–48-token windows · $k=50$ · seed 0; $n=300$ float32, $n=2000$ bf16. **Points:** $\sigma_i/(n\sqrt{k})$; $\sigma_1\approx12.8$ omitted (also excluded from the fit). **Dashed:** the weighted least-squares fit above; the $\beta$ term absorbs the drop at the tail, and the scaling only shifts $c$.</span>
+<!-- <span class="small">OLMo-2 1B · Wikipedia English · 12–48-token windows · $k=50$ · seed 0; $n=300$ float32, $n=2000$ bf16. **Points:** $\sigma_i/(n\sqrt{k})$; $\sigma_1\approx12.8$ omitted (also excluded from the fit). **Dashed:** the weighted least-squares fit above; the $\beta$ term absorbs the drop at the tail, and the scaling only shifts $c$.</span>
 
 - The first ~10 singular values nearly coincide; beyond them $n=2000$ decays faster, so **α rises from 0.459 to 0.521**.
-- The fitted α depends on $n$, so we compare languages only at equal $n$.
+- The fitted α depends on $n$, so we compare languages only at equal $n$. -->
 
 ---
 
@@ -485,18 +485,18 @@ $$\mathrm{KL}_{ij}=\sum_{t=1}^{50}P_{ijt}\log\frac{P_{ijt}}{Q_{ijt}},\qquad \ove
 
 ---
 
-# Supplement: 300 sampling seeds per language
+# Supplement: 100 sampling seeds per language
 
 <div class="figure">
 
-![height:340px](figures/supp/S6_fixed48_alpha_300seeds.png)
+![height:340px](figures/supp/S6_token_window_alpha_100seeds.png)
 
 </div>
 
-<span class="small">OLMo-2 1B · Wikipedia · exactly 48 tokens per history and future · $n=300$, $k=50$, bf16 · seeds 0–299 per language (1,800 matrices). **X:** language; **Y:** raw α. Dots show all seed estimates; boxes show quartiles and medians.</span>
+<span class="small">OLMo-2 1B · Wikipedia · 12–48-token windows · $n=300$, $k=50$, bf16 · seeds 0–99 per language (1,300 matrices, 13 languages). **X:** language; **Y:** raw α. Dots show all seed estimates; boxes show quartiles and medians.</span>
 
-- Median α: en 0.466 < sw 0.500 < ja 0.579 < zh 0.591 < km 0.676 < te 0.725.
-- Across-seed sample SD: 0.008–0.012; sampling spread, not training uncertainty.
+- Median α: en 0.454 < te 0.565 < sw 0.566 < ja 0.567 < km 0.583 < zh 0.587.
+- Across-seed sample SD: 0.008–0.013; sampling spread, not training uncertainty.
 
 ---
 
@@ -504,13 +504,12 @@ $$\mathrm{KL}_{ij}=\sum_{t=1}^{50}P_{ijt}\log\frac{P_{ijt}}{Q_{ijt}},\qquad \ove
 
 | Language | Seed | Raw α | Language median α |
 | --- | ---: | ---: | ---: |
-| English | 122 | 0.5135 | 0.4658 |
-| Swahili | 14 | 0.5640 | 0.5000 |
-| Telugu | 123 | 0.6298 | 0.7246 |
+| English | 31 | 0.4893 | 0.4540 |
+| Swahili | 55 | 0.5463 | 0.5660 |
+| Telugu | 76 | 0.6000 | 0.5650 |
 
 - All seed estimates are retained, including these selected extremes.
 - Spectra and sampled inputs have not been inspected here; the cause is unresolved.
-- This check uses **fixed 48-token spans**, distinct from the earlier **12–48-token windows**.
 - Replication covers one checkpoint at $n=300$; $n=2000$ results remain single-seed estimates.
 
-<span class="small">Source: [per-seed CSV](../results/seed_variability/fixed48_alpha_300seeds.csv). Protocol and summary: final supplement in [REPORT.md](REPORT.md).</span>
+<span class="small">Source: [per-seed CSV](../results/seed_variability/token_window_alpha_100seeds.csv). Protocol and summary: final supplement in [REPORT.md](REPORT.md).</span>
