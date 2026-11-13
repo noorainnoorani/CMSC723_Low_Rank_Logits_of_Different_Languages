@@ -26,6 +26,21 @@ def fit_power_law(s):
     coef, *_ = np.linalg.lstsq(X * w[:, None], y * w, rcond=None)
     return -coef[1], coef[2], coef[0]
 
+def fixed_fit_power_law(s):
+    """Fit log s_i = c - alpha * log(i/n) + beta * log((n-i)/n), i in [1, n-1], weights 1/i.
+
+    The largest singular value is excluded and the second covariate absorbs the drop-off at the tail.
+    Returns (alpha, beta, c).
+    """
+    # For weighted least squares, multiply both the design matrix and target by the square root of the weights.
+    n = len(s)
+    i = np.arange(1, n)
+    y = np.log(s[1:])
+    X = np.stack([np.ones_like(y), np.log(i / n), np.log((n - i) / n)], 1)
+    w = np.sqrt(1.0 / i)
+    coef, *_ = np.linalg.lstsq(X * w[:, None], y * w, rcond=None)
+    return -coef[1], coef[2], coef[0]
+
 
 def downsized(M, n_fut, k, factor):
     """Submatrix with the first |H|/sqrt(factor) histories and |F|/sqrt(factor) futures."""
