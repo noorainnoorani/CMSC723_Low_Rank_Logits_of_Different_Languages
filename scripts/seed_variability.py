@@ -12,6 +12,7 @@ from lrm.matrix import extended_logit_matrix
 from lrm.model import LM
 
 p = argparse.ArgumentParser(description=__doc__)
+p.add_argument('--model', default='olmo2-1b', help='key of lrm.model.MODELS, e.g. olmo2-7b')
 p.add_argument('--worker', type=int, default=0)
 p.add_argument('--workers', type=int, default=1)
 p.add_argument('--seeds', type=int, nargs='+', default=list(range(300)))
@@ -28,13 +29,13 @@ for i, (seed, lang) in enumerate(runs):
     if i % a.workers != a.worker:
         continue
     fixed = a.l_min == 48
-    tag = f'wikipedia_olmo2-1b_{lang}_{"fixed48" if fixed else f"tokens{a.l_min}-48"}_H300_F300_k50_s{seed}_bfloat16'
+    tag = f'wikipedia_{a.model}_{lang}_{"fixed48" if fixed else f"tokens{a.l_min}-48"}_H300_F300_k50_s{seed}_bfloat16'
     path = (MATRIX_DIR if fixed else MATRIX_DIR / 'token_window_seeds') / tag
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.with_suffix('.json').exists() and path.with_suffix('.npy').exists():
         continue
     print('start', tag, flush=True)
-    lm = lm or LM('olmo2-1b', dtype=torch.bfloat16)
+    lm = lm or LM(a.model, dtype=torch.bfloat16)
     torch.backends.cuda.matmul.allow_tf32 = False
     rng = random.Random(seed)
     hist, fut = [], []
@@ -66,7 +67,7 @@ for i, (seed, lang) in enumerate(runs):
     M, topk = extended_logit_matrix(lm, hist, fut, 50)
     np.save(path.with_suffix('.npy'), M)
     path.with_suffix('.json').write_text(json.dumps(dict(
-        model='olmo2-1b', source='wikipedia', lang=lang, seed=seed, tag=tag,
+        model=a.model, source='wikipedia', lang=lang, seed=seed, tag=tag,
         n_hist=300, n_fut=300, k=50, dtype='bfloat16',
         **(dict(fixed_tokens=48) if fixed else dict(units='tokens', l_min=a.l_min, l_max=48,
                                                      hist_tokens=[len(x) for x in hist], fut_tokens=[len(x) for x in fut])),
