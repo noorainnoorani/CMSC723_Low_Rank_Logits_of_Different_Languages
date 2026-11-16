@@ -35,6 +35,8 @@ for meta, npy in load_runs(args.matrices, fixed_seeds=args.fixed_seeds):
         summ = summarize(np.load(npy), meta["n_fut"], meta["k"])
         c.write_text(json.dumps(summ))
     key = (meta["protocol"], meta["model"], meta["n_hist"], meta["lang"], meta["seed"])
+    if key in spectra:  # a *_bfloat16 rerun of an fp32 run (precision check, S1): keep the fp32 run, which sorts first
+        continue
     spectra[key] = (np.array(summ["sv"]), np.array(summ["sv_centered"]))
     errors[key] = summ["errors"]
     lang = meta["lang"]
@@ -59,9 +61,10 @@ print(df[["protocol", "model", "lang", "seed", "alpha", "alpha_centered", "alpha
 # Per-(protocol, model, n) analyses use seed 0 only, so every language contributes one matrix.
 df0 = df[df.seed == 0]
 
-# Correlation of exponent with resource level
+# Correlation of exponent with resource level: OLMo only, since Qwen3's training-data language mix is not public.
+resource_df = df0[df0.model.str.startswith("olmo2")].dropna(subset=["cc_share_pct"])
 corr = []
-for (proto, model, n), g in df0.dropna(subset=["cc_share_pct"]).groupby(["protocol", "model", "n"]):
+for (proto, model, n), g in resource_df.groupby(["protocol", "model", "n"]):
     if len(g) >= 4:
         for metric in ["alpha", "alpha_centered", "eff_rank_centered", "kl_r10"]:
             rho, p = stats.spearmanr(np.log(g.cc_share_pct), g[metric])
@@ -98,7 +101,7 @@ for (proto, model, n), g in df0.groupby(["protocol", "model", "n"]):
     fig.tight_layout(); fig.savefig(Path(args.figs) / f"kl_{slug(proto)}_{slug(model)}_n{n}.png", dpi=150); plt.close(fig)
 
 # Exponent vs resource level
-for (proto, n), g in df0.dropna(subset=["cc_share_pct"]).groupby(["protocol", "n"]):
+for (proto, n), g in resource_df.groupby(["protocol", "n"]):
     models = sorted(set(g.model))
     fig, axes = plt.subplots(1, 2, figsize=(10, 4), sharex=True)
     for metric, ax in zip(["alpha", "alpha_centered"], axes):

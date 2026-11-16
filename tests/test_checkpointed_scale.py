@@ -15,7 +15,7 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from lrm.analysis import fit_power_law, normalized_sv
+from lrm.analysis import fit_power_law, fit_power_law_centered, normalized_sv
 from lrm.checkpoint import MatrixCheckpoint, spectral_summary
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -120,7 +120,8 @@ os.kill(os.getpid(), signal.SIGKILL)
             expected = normalized_sv(m)
             # Centering produces one exact zero; its Gram recovery has round-off.
             np.testing.assert_allclose(summary["sv" + suffix][:-1], expected[:-1], rtol=1e-10)
-            self.assertAlmostEqual(summary["alpha" + suffix], fit_power_law(expected)[0], places=10)
+            fit = fit_power_law_centered if suffix else fit_power_law
+            self.assertAlmostEqual(summary["alpha" + suffix], fit(expected)[0], places=10)
         expected_fraction = np.linalg.norm(matrix - matrix.mean(0)) ** 2 / np.linalg.norm(matrix) ** 2
         self.assertAlmostEqual(summary["centered_energy_fraction"], expected_fraction, places=12)
 

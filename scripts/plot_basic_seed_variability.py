@@ -1,4 +1,6 @@
-"""Recompute alpha from the basic matrices, then plot each language across seeds."""
+"""Recompute alpha from the seed-variability matrices (or saved singular values), then plot each language across seeds.
+
+Singular values are saved next to the CSV (<stem>_sv.npz), so a later change to the fit only needs --sv."""
 import argparse
 import numpy as np
 import pandas as pd
@@ -9,31 +11,43 @@ from lrm.analysis import fit_power_law, normalized_sv
 from lrm.config import CONFIG, MATRIX_DIR, ROOT
 
 p = argparse.ArgumentParser(description=__doc__)
+p.add_argument('--model', default='olmo2-1b')
 p.add_argument('--langs', nargs='+', default=CONFIG['wikipedia_langs'])
 p.add_argument('--stem', default='fixed48_alpha_300seeds', help='output file stem')
 p.add_argument('--length', default='fixed48', help='length protocol in the matrix name, e.g. tokens12-48')
 p.add_argument('--seeds', type=int, default=300)
 p.add_argument('--csv', nargs='+', help='plot existing alpha CSVs (all languages) instead of recomputing from matrices')
+p.add_argument('--sv', nargs='+', help='refit alpha from saved <stem>_sv.npz files instead of recomputing SVDs')
 p.add_argument('--full-names', action='store_true', help='label the x axis with rotated English language names')
 a = p.parse_args()
 NAMES = dict(en='English', fr='French', es='Spanish', de='German', sw='Swahili', ru='Russian', ko='Korean',
              ja='Japanese', zh='Chinese', ar='Arabic', el='Greek', km='Khmer', te='Telugu')
 
-rows = []
-for lang in ([] if a.csv else a.langs):
+out = ROOT / 'results' / 'seed_variability'
+out.mkdir(parents=True, exist_ok=True)
+MODEL_NAMES = {'olmo2-1b': 'OLMo-2 1B', 'olmo2-7b': 'OLMo-2 7B'}
+rows, svs = [], []
+for f in a.sv or []:
+    z = np.load(f)
+    for lang, seed, s in zip(z['lang'], z['seed'], z['sv']):
+        rows.append(dict(lang=str(lang), seed=int(seed), alpha=fit_power_law(s)[0])); svs.append((str(lang), int(seed), s))
+for lang in ([] if a.csv or a.sv else a.langs):
     for seed in range(a.seeds):
-        tag = f'wikipedia_olmo2-1b_{lang}_{a.length}_H300_F300_k50_s{seed}_bfloat16'
+        tag = f'wikipedia_{a.model}_{lang}_{a.length}_H300_F300_k50_s{seed}_bfloat16'
         path = (MATRIX_DIR if a.length == 'fixed48' else MATRIX_DIR / 'token_window_seeds') / f'{tag}.npy'
         if not path.exists():
             raise SystemExit(f'Missing matrix: {path}')
         M = np.load(path)
         assert M.shape == (CONFIG['n'], CONFIG['n'] * CONFIG['k']) and np.isfinite(M).all()
-        rows.append(dict(lang=lang, seed=seed, alpha=fit_power_law(normalized_sv(M))[0]))
+        s = normalized_sv(M)
+        rows.append(dict(lang=lang, seed=seed, alpha=fit_power_law(s)[0])); svs.append((lang, seed, s))
 df = pd.concat([pd.read_csv(f)[['lang', 'seed', 'alpha']] for f in a.csv]) if a.csv else pd.DataFrame(rows)
 df['seed'] = df.seed.astype(int)
-out = ROOT / 'results' / 'seed_variability'
-out.mkdir(parents=True, exist_ok=True)
-df.to_csv(out / f'{a.stem}.csv', index=False)
+if svs:
+    np.savez_compressed(out / f'{a.stem}_sv.npz', lang=np.array([x[0] for x in svs]),
+                        seed=np.array([x[1] for x in svs]), sv=np.stack([x[2] for x in svs]))
+if not a.csv:  # with --csv the inputs are only plotted, never rewritten
+    df.to_csv(out / f'{a.stem}.csv', index=False)
 langs = df.groupby('lang').alpha.mean().sort_values().index.tolist()
 fig, ax = plt.subplots(figsize=(max(7, 0.9 * len(langs)), 4))
 values = [df[df.lang == lang].alpha.to_numpy() for lang in langs]
@@ -43,7 +57,7 @@ if a.full_names:
 for i, v in enumerate(values, 1):
     ax.scatter(i + np.linspace(-.12, .12, len(v)), v, s=18)
 window = 'history=future=48 tokens' if a.length == 'fixed48' else f'{a.length} token window'
-ax.set(xlabel='Language', ylabel='α', title=f'OLMo-2 1B · {window} · bf16 · {df.seed.nunique()} sampling seeds')
+ax.set(xlabel='Language', ylabel='α', title=f'{MODEL_NAMES.get(a.model, a.model)} · {window} · bf16 · {df.seed.nunique()} sampling seeds')
 fig.tight_layout()
 for ext in ('png', 'pdf'):
     fig.savefig(out / f'{a.stem}.{ext}', dpi=200)

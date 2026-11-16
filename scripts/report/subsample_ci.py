@@ -2,7 +2,7 @@
 import argparse
 import numpy as np
 import pandas as pd
-from lrm.analysis import subsample_stats
+from lrm.analysis import save_subsample_sv, subsample_stats
 from lrm.config import MATRIX_DIR, TABLES
 from lrm.runs import load_runs
 
@@ -11,12 +11,16 @@ ap.add_argument("--reps", type=int, default=20)
 ap.add_argument("--matrices", default=str(MATRIX_DIR))
 args = ap.parse_args()
 
+sv_dir = MATRIX_DIR.parent / "summary_cache" / "subsample"  # replicate spectra, reused by refit_subsample.py
+sv_dir.mkdir(parents=True, exist_ok=True)
 rows = []
 for meta, npy in load_runs(args.matrices):
-    stats = subsample_stats(np.load(npy), meta["n_hist"], meta["n_fut"], meta["k"], reps=args.reps)
+    stats = subsample_stats(np.load(npy), meta["n_hist"], meta["n_fut"], meta["k"], reps=args.reps, return_sv=True)
+    save_subsample_sv(sv_dir / f"{meta['tag']}.npz", stats)
     rows += [dict(tag=meta["tag"], n=meta["n_hist"], n_fut=meta["n_fut"], k=meta["k"],
                   dtype=meta.get("dtype", "float32"), protocol=meta["protocol"], model=meta["model"],
-                  lang=meta["lang"], seed=meta["seed"], b=b, **s)
+                  lang=meta["lang"], seed=meta["seed"], b=b,
+                  **{key: v for key, v in s.items() if key not in ("sv", "sv_centered")})
              for b, s in enumerate(stats)]
 df = pd.DataFrame(rows)
 df.to_csv(TABLES / "subsample.csv", index=False)

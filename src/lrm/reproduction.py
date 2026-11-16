@@ -102,15 +102,9 @@ def paper_histories_futures(n, l_min=50, l_max=200, seed=0):
 
 
 def fit_power_law_paper(s):
-    """App. A.1.1: drop the largest singular value, renumber the rest sigma_1..sigma_{n-1}, and regress
-    log sigma_i on (1, log(i/n), log((n-i)/n)) with weight 1/i. Returns (alpha, beta, c)."""
-    n = len(s)
-    i = np.arange(1, n)
-    y = np.log(s[1:])
-    X = np.stack([np.ones_like(y), np.log(i / n), np.log((n - i) / n)], 1)
-    w = np.sqrt(1.0 / i)
-    coef, *_ = np.linalg.lstsq(X * w[:, None], y * w, rcond=None)
-    return -coef[1], coef[2], coef[0]
+    """App. A.1.1 fit; now the same as analysis.fit_power_law (kept as a name for existing callers)."""
+    from .analysis import fit_power_law
+    return fit_power_law(s)
 
 
 def downsized_shape(n_hist, n_fut, factor):
@@ -196,7 +190,7 @@ def analyze(model, device="cuda", chunk_futures=64, lowrank=True):
     """
     import time
     import torch
-    from .analysis import fit_power_law
+    from .analysis import legacy_fit_power_law
 
     started = time.monotonic()
     meta, blocks = open_blocks(model)
@@ -251,7 +245,7 @@ def analyze(model, device="cuda", chunk_futures=64, lowrank=True):
                 # Also measure KL against the future-only logits as a history-independent baseline.
                 kl_rank1_baseline += _kl_rows(L, topk_vals[g0:g1].expand(nh, -1, -1))
             entry = dict(shape=[nh, nf * k], alpha=float(alpha), beta=float(beta), intercept=float(c),
-                         alpha_repo_fit=float(fit_power_law(s)[0]), sv=s.tolist(),
+                         alpha_repo_fit=float(legacy_fit_power_law(s)[0]), sv=s.tolist(),
                          kl_exact={str(r): v / (nh * nf) for r, v in kl.items()},
                          kl_rank1_baseline=kl_rank1_baseline / (nh * nf))
             if lowrank:
