@@ -23,7 +23,7 @@ from pathlib import Path
 import numpy as np
 from matplotlib.colors import to_rgb
 from matplotlib.legend_handler import HandlerTuple
-from lrm.analysis import fit_power_law, normalized_sv
+from lrm.analysis import fit_line, fit_power_law, fit_power_law_centered, normalized_sv
 from lrm.config import MATRIX_DIR
 from lrm.style import INK, MUTED, plt
 
@@ -110,7 +110,7 @@ def main():
     for j, ((s, meta), path) in enumerate(zip(runs, args.paths)):
         color = SERIES[j % len(SERIES)]
         label = (args.labels[j] if args.labels else auto_labels[j]) or Path(path).stem
-        alpha, beta, c = fit_power_law(s)
+        alpha, beta, c = (fit_power_law_centered if args.centered else fit_power_law)(s)
         if not args.no_alpha:
             label += f"   α = {alpha:.3f}"
         n = len(s)
@@ -120,9 +120,9 @@ def main():
         pts = ax.scatter(x[keep], s[keep], s=args.marker_size, color=color, alpha=0.85, linewidths=0, zorder=2)
         handle = [pts]
         if not args.no_fit:
-            # Fitted model over the fit range i in [2, n-1]: log s_i = c - alpha log(i/n) + beta log((n-i)/n).
-            fi = np.arange(max(2, args.min_rank), n)
-            fit = np.exp(c - alpha * np.log(fi / n) + beta * np.log((n - fi) / n))
+            # Paper fit (sigma_1 dropped, rest renumbered over the nonzero spectrum), drawn at the original ranks.
+            fi, fit = fit_line(s, centered=args.centered)
+            fit, fi = fit[fi >= args.min_rank], fi[fi >= args.min_rank]
             dark = tuple(0.5 * v for v in to_rgb(color))  # darker shade of the series; thin dashes keep points visible
             (line,) = ax.plot(fi / n if args.relative_rank else fi, fit, color=dark, lw=1.3, ls=(0, (5, 2.5)),
                               zorder=3)

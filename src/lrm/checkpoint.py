@@ -137,7 +137,7 @@ def spectral_summary(matrix, device="cuda", block_columns=4096):
     clipped; substantial negative eigenvalues abort the analysis.
     """
     import torch
-    from .analysis import effective_rank, fit_power_law
+    from .analysis import effective_rank, fit_power_law, fit_power_law_centered
 
     started = time.monotonic()
     n, cols = matrix.shape
@@ -162,11 +162,10 @@ def spectral_summary(matrix, device="cuda", block_columns=4096):
             if eigenvalues[0] < -tolerance:
                 raise ValueError("Gram matrix is not numerically positive semidefinite")
             s = np.sqrt(np.maximum(eigenvalues[::-1], 0)) / np.sqrt(n * cols)
-            # One centered singular value is zero by construction; the standard
-            # alpha fit excludes the last singular value, as in analysis.py.
-            if np.any(s[1:-1] <= 0):
-                raise ValueError("Spectrum has zeros inside the alpha fitting range")
-            alpha, beta, _ = fit_power_law(s)
+            # One centered singular value is zero by construction, so the centered fit
+            # drops it (fit_power_law_centered); both fits skip exact zeros from duplicate histories.
+            fit = fit_power_law_centered if suffix else fit_power_law
+            alpha, beta, _ = fit(s)
             out["alpha" + suffix] = float(alpha)
             out["beta" + suffix] = float(beta)
             out["eff_rank" + suffix] = effective_rank(s)

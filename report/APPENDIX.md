@@ -116,17 +116,24 @@ the SVD conversion; converting to float64 does not recover precision lost during
 
 ### Fitted decay exponent
 
-For n singular values, the implementation solves the weighted least-squares problem
+Following Golowich et al. (2025, App. A.1.1), the largest singular value is dropped and the
+remaining nonzero values are renumbered s₁ ≥ … ≥ s_{n−1}, where n is the number of nonzero
+singular values. The implementation then solves the weighted least-squares problem
 
 $$
 \min_{c,\alpha,\beta}
-\sum_{i=2}^{n-1}\frac{1}{i}
+\sum_{i=1}^{n-1}\frac{1}{i}
 \left[\log s_i-c+\alpha\log(i/n)-\beta\log((n-i)/n)\right]^2.
 $$
 
 The intercept and the two log covariates are solved jointly using `numpy.linalg.lstsq`.
-Multiplying the design matrix and response by √(1/i) implements the weights. The first and
-last singular values are excluded; β accommodates the tail drop-off. The reported α is the
+Multiplying the design matrix and response by √(1/i) implements the weights. β accommodates the
+tail drop-off, so the smallest nonzero singular value is kept. Zero singular values are excluded
+before renumbering: history centering removes one dimension, so Lᶜ always has one structural zero
+(dropped explicitly, since its round-off can be as large as 10⁻³ of its neighbour), and duplicate
+histories leave exact zeros (below 10⁻¹⁰ σ₁) in a few Telugu n=2000 matrices. An earlier version
+also excluded the smallest singular value of L and did not renumber after dropping σ₁, which raised
+raw α by 0.01–0.09 (mean 0.06). The reported α is the
 negative coefficient on log(i/n). Raw and centered α are fitted separately. Larger α means
 faster fitted decay under this model, rather than a literal count of dimensions.
 
