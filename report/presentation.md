@@ -458,21 +458,6 @@ $$\mathrm{KL}_{ij}=\sum_{t=1}^{50}P_{ijt}\log\frac{P_{ijt}}{Q_{ijt}},\qquad \ove
 
 ---
 
-# Result 7: relationship with hidden representations
-
-<div class="figure">
-
-![height:300px](figures/main/fig3_hidden_vs_logit.png)
-
-</div>
-
-<span class="small">**Left:** OLMo-2 1B; **right:** Qwen3-0.6B. Each labeled point is a language. **X:** final-token hidden-state effective rank; **Y:** centered logit-matrix effective rank on the same histories ($n=300$). Higher rank means a more spread-out spectrum.</span>
-
-- Language orderings align more for OLMo (ρ = 0.83) than Qwen (ρ = 0.03).
-- Only six languages; reported p-values are unadjusted, so a general relationship is not established.
-
----
-
 # Takeaways and limitations
 
 - English has the lowest raw α across models at $n=2000$ with token windows
@@ -530,3 +515,18 @@ $$\mathrm{KL}_{ij}=\sum_{t=1}^{50}P_{ijt}\log\frac{P_{ijt}}{Q_{ijt}},\qquad \ove
 - 7B α is 0.026–0.069 lower than 1B except for Chinese (0.512 → 0.505); across-seed SD 0.004–0.013.
 
 <span class="small">Source: [per-seed CSV](../results/seed_variability/token_window_alpha_7b_10seeds.csv).</span>
+
+---
+
+# Supplement: final-layer hidden states (formerly Result 7)
+
+<div class="figure">
+
+![height:300px](figures/main/fig3_hidden_vs_logit.png)
+
+</div>
+
+<span class="small">**Left:** OLMo-2 1B; **right:** Qwen3-0.6B. Each labeled point is a language. **X:** final-token hidden-state effective rank; **Y:** centered logit-matrix effective rank on the same histories ($n=300$). Higher rank means a more spread-out spectrum.</span>
+
+- Language orderings align more for OLMo (ρ = 0.83) than Qwen (ρ = 0.03); six languages, unadjusted p-values.
+- Moved out of the results: the final-layer state is followed only by the linear unembedding, so its rank largely restates the next-token logits rather than testing an independent representation. Intermediate layers would be the informative comparison.

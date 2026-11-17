@@ -332,14 +332,6 @@ questions. The α–bits Spearman correlation is 0.750 (p=0.052, 7 languages) fo
 the largest α. This is a counterexample to a simple monotone competence-to-rank reading.
 These measurements have not been extended to the large models.
 
-![Retained geometry comparison: final-token hidden-state effective rank and centered logit effective rank on the same n=300 character-protocol histories.](figures/main/fig3_hidden_vs_logit.png)
-
-The hidden/logit rank correlation remains 0.829 (p=0.042, 6 languages) for OLMo-2 1B and 0.029
-(p=0.957) for Qwen3-0.6B. These are pilot measurements with unadjusted p-values; they do not
-establish a general hidden/output geometry law. Mean cosine gives a different Qwen ordering
-(en 0.53 vs. te 0.37), illustrating the dependence on the chosen geometry statistic. We do
-not pair these n=300 hidden states with n=2000 logit ranks.
-
 # Interpretation and limitations
 
 The most stable descriptive finding is that English has lower raw α and higher centered effective
@@ -432,6 +424,23 @@ complete control for model-visible sequence length.
 
 All rows above are bf16. Seed-1/2 results
 for the OLMo token-window pilot remain in the full tables; the presentation above uses seed 0.
+
+## S5. Final-layer hidden states (formerly in the main results)
+
+![Final-layer geometry comparison: final-token hidden-state effective rank and centered logit effective rank on the same n=300 character-protocol histories.](figures/main/fig3_hidden_vs_logit.png)
+
+The hidden/logit rank correlation remains 0.829 (p=0.042, 6 languages) for OLMo-2 1B and 0.029
+(p=0.957) for Qwen3-0.6B. These are pilot measurements with unadjusted p-values; they do not
+establish a general hidden/output geometry law. Mean cosine gives a different Qwen ordering
+(en 0.53 vs. te 0.37), illustrating the dependence on the chosen geometry statistic. We do
+not pair these n=300 hidden states with n=2000 logit ranks.
+
+This comparison was moved out of the main results. The final-layer state is followed only by
+the linear unembedding (no bias), so its effective rank largely restates the geometry of the
+next-token logits after each history rather than testing an independent internal
+representation. It is also taken at the end of the history, whereas the logit matrix is read
+after the future. Layer-wise hidden states would be the informative comparison; they have not
+been measured.
 
 # Reproducibility and output audit
 
