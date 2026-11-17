@@ -232,6 +232,32 @@ Append $z$ to $g$ and repeat. $h_*$ is the target; $h_i$ are unrelated basis his
 
 ---
 
+<!-- _class: tokenizers -->
+
+<style scoped>
+table { font-size: 0.6em; line-height: 1.15; width: 100%; }
+th, td { padding: 4px 8px; }
+ul { font-size: 0.82em; }
+</style>
+
+# Tokenizers: how each script is split
+
+| Language | OLMo-2 tokens/char | OLMo-2 types | OLMo-2 byte fragments | Qwen3 tokens/char | Qwen3 types | Qwen3 byte fragments |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| en | 0.24 | 5,136 | 0% | 0.26 | 5,020 | 0% |
+| sw | 0.38 | 3,002 | 0% | 0.39 | 2,867 | 0% |
+| ja | 1.06 | 2,136 | 38% | 0.77 | 4,706 | 12% |
+| zh | 1.19 | 2,750 | 52% | 0.75 | 8,118 | 6% |
+| km | 1.49 | 1,106 | 92% | 1.13 | 1,081 | 58% |
+| te | 1.67 | 492 | 97% | 1.44 | 391 | 79% |
+
+- Both are byte-level BPE (OLMo-2: 100,278 entries; Qwen3: 151,669). A script without learned merges falls back to UTF-8 bytes: Khmer and Telugu use 3 bytes per character, and in OLMo-2 over 90% of their tokens are such fragments, drawn from few types.
+- Hypothesis: α partly reflects how the script is tokenized. At step 0 only km and te, the near-fully fragmented languages, have high α (Result 3); zh/ja, partly fragmented, do not.
+
+<span class="small">Seed-0 $n=300$ character-window samples, histories and futures (600 texts per language). **Types:** distinct token IDs. **Byte fragments:** share of tokens that are not a whole character on their own (decode to U+FFFD). Source: scripts/measure/tokenizer_stats.py.</span>
+
+---
+
 # PolyMath: sampling parallel questions
 
 - Use the same question IDs and history/future assignment across languages.
@@ -345,8 +371,8 @@ $$\log\sigma_{i+1} = c - \alpha\log\frac{i}{n} + \beta\log\frac{n-i}{n},\qquad i
 <span class="small">**Axes:** language vs. raw α. Black circles = trained OLMo-2 1B; gray squares = the same architecture at step 0. 12–48-token windows, $n=2000$, seed 0; character windows give the same pattern (REPORT.md §3).</span>
 
 - Khmer and Telugu already have higher α **before training** (0.46, 0.50 vs. 0.25–0.31); training raises the other four languages much more.
-- In the $n=300$ character-window samples, OLMo uses **5,136 English token types**, versus **1,106 Khmer** and **492 Telugu**.
-- Repeated token patterns are a plausible contributor to fast decay; these observations do not isolate the tokenizer as the cause.
+- km and te are almost entirely byte-fragment tokens from few types (Tokenizers slide); repeated token patterns are a plausible contributor to fast decay.
+- The step-0 model also fixes architecture and initialization, so this does not isolate the tokenizer as the cause.
 
 ---
 
