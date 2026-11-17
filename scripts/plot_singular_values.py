@@ -29,7 +29,7 @@ from lrm.style import INK, MUTED, plt
 
 # Default inputs when no paths are given on the command line (edit freely).
 PATHS = [
-    "results/summary_cache/wikipedia_olmo2-1b_en_tokens12-48_H300_F300_k50_s0.json",
+    "results/summary_cache/wikipedia_olmo2-1b_en_tokens12-48_H300_F300_k50_s0_bfloat16.json",
     "results/summary_cache/wikipedia_olmo2-1b_en_tokens12-48_H2000_F2000_k50_s0_bfloat16.json",
 ]
 OUT = "results/figures/singular_values.png"

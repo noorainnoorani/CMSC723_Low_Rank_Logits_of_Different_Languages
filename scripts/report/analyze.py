@@ -28,6 +28,8 @@ def slug(text):
 cache = Path(args.matrices).parent / "summary_cache"; cache.mkdir(parents=True, exist_ok=True)
 rows, spectra, errors = [], {}, {}
 for meta, npy in load_runs(args.matrices, fixed_seeds=args.fixed_seeds):
+    if meta.get("dtype", "float32") == "float32" and npy.with_name(f"{meta['tag']}_bfloat16.npy").exists():
+        continue  # every run is bf16; skip a leftover fp32 run of the same condition
     c = cache / f"{meta['tag']}.json"
     if c.exists() and c.stat().st_mtime > npy.stat().st_mtime:
         summ = json.loads(c.read_text())
@@ -35,8 +37,6 @@ for meta, npy in load_runs(args.matrices, fixed_seeds=args.fixed_seeds):
         summ = summarize(np.load(npy), meta["n_fut"], meta["k"])
         c.write_text(json.dumps(summ))
     key = (meta["protocol"], meta["model"], meta["n_hist"], meta["lang"], meta["seed"])
-    if key in spectra:  # a *_bfloat16 rerun of an fp32 run (precision check, S1): keep the fp32 run, which sorts first
-        continue
     spectra[key] = (np.array(summ["sv"]), np.array(summ["sv_centered"]))
     errors[key] = summ["errors"]
     lang = meta["lang"]

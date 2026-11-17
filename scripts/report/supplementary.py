@@ -14,7 +14,7 @@ def main_runs(model="olmo2-1b", seed=0):
     """Paper-protocol Wikipedia runs of one trained model, keyed by language."""
     runs = {m["lang"]: (m, npy) for m, npy in load_runs()
             if m["model"] == model and m["protocol"] == "char (paper)" and m["seed"] == seed
-            and m["n_hist"] == 300 and m.get("dtype", "float32") == "float32"}
+            and m["n_hist"] == 300 and m.get("dtype", "float32") == "bfloat16"}
     return {l: runs[l] for l in ordered(runs)}
 
 
@@ -66,7 +66,7 @@ if runs:
         axes[1].loglog([300, 2000], [runs[lang][0]["seconds"] / 3600, meta["seconds"] / 3600],
                        "o-", ms=4, color=COLORS[lang], label=lang)
     axes[0].set_xscale("log"); axes[0].set_xlabel("histories = futures in submatrix")
-    axes[0].set_ylabel("fitted α"); axes[0].set_title("Dotted: fp32 pilot; solid: bf16 scale-up", fontsize=10)
+    axes[0].set_ylabel("fitted α"); axes[0].set_title("Dotted: n=300 pilot; solid: n=2000 scale-up", fontsize=10)
     axes[1].set_xlabel("histories = futures"); axes[1].set_ylabel("recorded construction hours")
     axes[1].set_title("Measured elapsed times; hardware/load differ", fontsize=10)
     for ax in axes: ax.legend(frameon=False, fontsize=8)

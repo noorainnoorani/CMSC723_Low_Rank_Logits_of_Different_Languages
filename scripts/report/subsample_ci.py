@@ -3,18 +3,22 @@ import argparse
 import numpy as np
 import pandas as pd
 from lrm.analysis import save_subsample_sv, subsample_stats
-from lrm.config import MATRIX_DIR, TABLES
+from lrm.config import CONFIG, MATRIX_DIR, TABLES
 from lrm.runs import load_runs
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--reps", type=int, default=20)
 ap.add_argument("--matrices", default=str(MATRIX_DIR))
+ap.add_argument("--max-n", type=int, default=300, help="only runs with at most this many histories (the pilot grid)")
+ap.add_argument("--models", nargs="+", default=CONFIG["models"] + [CONFIG["untrained"]], help="only these models")
 args = ap.parse_args()
 
 sv_dir = MATRIX_DIR.parent / "summary_cache" / "subsample"  # replicate spectra, reused by refit_subsample.py
 sv_dir.mkdir(parents=True, exist_ok=True)
 rows = []
 for meta, npy in load_runs(args.matrices):
+    if meta["n_hist"] > args.max_n or meta["model"] not in args.models:
+        continue
     stats = subsample_stats(np.load(npy), meta["n_hist"], meta["n_fut"], meta["k"], reps=args.reps, return_sv=True)
     save_subsample_sv(sv_dir / f"{meta['tag']}.npz", stats)
     rows += [dict(tag=meta["tag"], n=meta["n_hist"], n_fut=meta["n_fut"], k=meta["k"],
