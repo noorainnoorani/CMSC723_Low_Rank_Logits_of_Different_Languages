@@ -14,7 +14,7 @@ future-only distribution, independent of the history. Values below come from `<m
 
 | Model | Paper α | α, paper fit | α, repository fit | KL r=10 | KL r=100 | KL r=500 | Future-only baseline |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| OLMo-2 1B | 0.561 | 0.527 | 0.568 | 0.251 | 0.134 | 0.084 | 0.601 |
+| OLMo-2 1B | 0.561 | 0.526 | 0.568 | 0.251 | 0.134 | 0.084 | 0.601 |
 | OLMo-2 1B, step 0 | 0.374 | 0.359 | 0.403 | 0.327 | 0.242 | 0.146 | 0.396 |
 | Llama-3.2 1B | 0.573 | 0.528 | 0.568 | 0.198 | 0.108 | 0.070 | 0.521 |
 | Gemma-3 1B | 0.565 | 0.519 | 0.563 | 0.211 | 0.110 | 0.071 | 0.544 |
