@@ -93,8 +93,10 @@ column positions. These are memory controls, and workers can override them. Righ
 masked, and scores are taken at the last non-padding position. The precision and shortcut
 calibration is reported in [report S1](REPORT.md#s1-precision).
 
-The 72 pilot runs use float32 forward passes and the 96 added runs use bfloat16. Stored arrays
-are float32 in both cases. Ordinary runs choose their own top-k sets; the fixed-column
+Every run uses bfloat16 forward passes. The 72 small-model pilot runs were first built in
+float32 and later rebuilt in bfloat16 so no comparison mixes precisions; the float32 runs are
+kept under `results/matrices/fp32_pilot/` for the precision comparison. Stored arrays are
+float32. Ordinary runs choose their own top-k sets; the fixed-column
 precision calibration is a separate check. Run JSON files preserve settings, selected token
 IDs, lengths, and elapsed construction time.
 
@@ -179,7 +181,8 @@ measure probability mass outside them. The cache also stores relative Frobenius 
 
 ## A5. Uncertainty and comparisons
 
-**Subsampling spread.** Each of the 72 pilot matrices has 20 stored replicates. For each
+**Subsampling spread.** Each of the 72 small-model pilot matrices (bf16) has 20 stored replicates,
+with their spectra in `results/summary_cache/subsample/`. For each
 replicate, `subsample_stats` selects round(|H|/√2) histories and round(|F|/√2) futures
 without replacement, keeping all k token columns for each selected future. This retains
 approximately half the matrix entries. Raw α, centered α, and centered effective rank are
@@ -193,9 +196,10 @@ A separate fixed-48-token check uses seeds 0–299 per language for OLMo-2 1B, n
 bf16 (1,800 additional matrices). Both histories and futures are exactly 48 tokens, unlike
 the original 12–48-token windows. Its raw-α distributions and sample SDs are reported at
 the end of [REPORT.md](REPORT.md#supplement-300-sampling-seeds-with-fixed-48-token-spans).
-These are sampling seeds with a fixed checkpoint, not training seeds. No new subsampling
-uncertainty is attached to the 58 n=2000 matrices. Legacy pilot SDs are mapped to matching
-run tags, not transferred to other sizes, checkpoints, or precisions; see
+Further checks use the 12–48-token windows at n=300 in 13 languages: seeds 0–99 for OLMo-2 1B
+(1,300 matrices) and seeds 0–9 for OLMo-2 7B (130 matrices). These are sampling seeds with a fixed checkpoint, not training seeds. No new subsampling
+uncertainty is attached to the 58 n=2000 matrices. Pilot SDs are mapped to matching run tags,
+not transferred to other sizes or checkpoints; see
 [report_figs.py](../scripts/report/report_figs.py).
 
 **Leading submatrices.** Factors d∈{2, 4, 8} retain the first round(|H|/√d) histories and
@@ -203,11 +207,12 @@ round(|F|/√d) futures, keeping all k token columns. Each gets a new raw-α fit
 deterministic size checks with approximately 1/d of the entries, separate from the random
 subsampling procedure.
 
-**Resource correlations.** [analyze.py](../scripts/report/analyze.py) groups seed-0 runs by
-protocol, checkpoint, and n. For groups with at least four languages, `scipy.stats.spearmanr`
+**Resource correlations.** [analyze.py](../scripts/report/analyze.py) groups seed-0 OLMo-2 runs
+(trained and step 0) by protocol, checkpoint, and n; Qwen3 is excluded because its training-data
+language mix is not public. For groups with at least four languages, `scipy.stats.spearmanr`
 compares log configured Common Crawl share with raw α, centered α, centered effective rank,
 and rank-10 restricted KL. It does not add the reused English token-matched reference.
-The completed grid yields 104 tests. P-values are the function's unadjusted outputs; no
+The completed grid yields 64 tests. P-values are the function's unadjusted outputs; no
 multiple-testing correction or language-permutation test is applied. Corpus proxies are in
 [languages.yaml](../configs/languages.yaml) and are not model-specific training-mixture shares.
 

@@ -202,7 +202,7 @@ Append $z$ to $g$ and repeat. $h_*$ is the target; $h_i$ are unrelated basis his
 | Matrix size | $n=300$ or $2000$ for Wikipedia; $250$ for PolyMath |
 | Selected tokens | $k=50$ per future |
 | Seed | 0 for main results; 1–2 for OLMo token-window pilot |
-| Forward precision | fp32 or bf16 depending on run |
+| Forward precision | bf16 for every run |
 
 <span class="small">Wikipedia uses a seeded shuffled document stream (buffer 10,000); each document contributes a history or a future. PolyMath histories and futures come from different questions. Details: report/APPENDIX.md A1.</span>
 
@@ -295,11 +295,11 @@ section.sample-inputs th, section.sample-inputs td { padding: 6px 7px; }
 
 </div>
 
-$$\log\sigma_i = c - \alpha\log\frac{i}{n} + \beta\log\frac{n-i}{n},\qquad i=2,\dots,n-1,\ \text{weights } 1/i$$
+$$\log\sigma_{i+1} = c - \alpha\log\frac{i}{n} + \beta\log\frac{n-i}{n},\qquad i=1,\dots,n-1,\ \text{weights } 1/i$$
 
-<!-- <span class="small">OLMo-2 1B · Wikipedia English · 12–48-token windows · $k=50$ · seed 0; $n=300$ float32, $n=2000$ bf16. **Points:** $\sigma_i/(n\sqrt{k})$; $\sigma_1\approx12.8$ omitted (also excluded from the fit). **Dashed:** the weighted least-squares fit above; the $\beta$ term absorbs the drop at the tail, and the scaling only shifts $c$.</span>
+<!-- <span class="small">OLMo-2 1B · Wikipedia English · 12–48-token windows · $k=50$ · seed 0; bf16. **Points:** $\sigma_i/(n\sqrt{k})$; $\sigma_1\approx12.8$ omitted (also excluded from the fit). **Dashed:** the weighted least-squares fit above; the $\beta$ term absorbs the drop at the tail, and the scaling only shifts $c$.</span>
 
-- The first ~10 singular values nearly coincide; beyond them $n=2000$ decays faster, so **α rises from 0.459 to 0.521**.
+- The first ~10 singular values nearly coincide; beyond them $n=2000$ decays faster, so **α rises from 0.381 to 0.462**.
 - The fitted α depends on $n$, so we compare languages only at equal $n$. -->
 
 ---
@@ -312,7 +312,7 @@ $$\log\sigma_i = c - \alpha\log\frac{i}{n} + \beta\log\frac{n-i}{n},\qquad i=2,\
 
 </div>
 
-- English α is **0.527** (characters) and **0.521** (tokens). The Telugu gap falls from **0.149** to **0.062**.
+- English α is **0.472** (characters) and **0.462** (tokens). The Telugu gap falls from **0.144** to **0.074**.
 - The α gap does not shrink for every language; token length alone does not explain all differences.
 
 <span class="small">OLMo-2 1B, Wikipedia, $n=2000$, seed 0. Bars show mean history tokens + mean future tokens; token-window sums are about 48 for every language. English α gap is zero by definition. Protocols sample different text, so this is not an isolated causal effect.</span>
@@ -330,7 +330,7 @@ $$\log\sigma_i = c - \alpha\log\frac{i}{n} + \beta\log\frac{n-i}{n},\qquad i=2,\
 <span class="small">**Axes:** language vs. raw α (higher = faster decay). **Left:** black = OLMo 1B, gray = Qwen 0.6B; dashed circles = $n=300$, solid squares = $n=2000$. **Right:** one line per trained model, all $n=2000$.</span>
 
 - At $n=2000$, English has the lowest α in all four models; the language range is smaller than at $n=300$.
-- The size comparison also changes precision and inputs; model comparisons change checkpoints and training.
+- The size comparison also changes the sampled inputs; model comparisons change checkpoints and training.
 
 ---
 
@@ -436,10 +436,10 @@ $$\mathrm{KL}_{ij}=\sum_{t=1}^{50}P_{ijt}\log\frac{P_{ijt}}{Q_{ijt}},\qquad \ove
 
 </div>
 
-<span class="small">**X-axis:** Common Crawl share (log scale; a resource proxy). **Y-axis:** raw α on the left, history-centered α on the right. Each labeled point is a language; shape identifies the model. Compare points of the same shape across languages.</span>
+<span class="small">**X-axis:** Common Crawl share (log scale; a resource proxy). **Y-axis:** raw α on the left, history-centered α on the right. Each labeled point is a language; shape identifies the OLMo-2 model. Qwen3 is omitted because its training-data language mix is not public.</span>
 
-- For raw α, Qwen3-8B has ρ = −0.829 (unadjusted p = 0.042); other models differ.
-- Six languages and many tests: **no general monotonic relationship is established**. The proxy is not each model's training mixture.
+- Raw α tends to fall as Common Crawl share rises: ρ = −0.54 (1B) and −0.66 (7B), unadjusted p = 0.27 and 0.16; English is lowest in both.
+- Centered α shows no consistent trend (ρ = −0.03, −0.49). With six languages, **no monotonic relationship is established**; the proxy is Common Crawl overall, not OLMo's exact training mixture.
 
 ---
 
@@ -468,7 +468,7 @@ $$\mathrm{KL}_{ij}=\sum_{t=1}^{50}P_{ijt}\log\frac{P_{ijt}}{Q_{ijt}},\qquad \ove
 
 <span class="small">**Left:** OLMo-2 1B; **right:** Qwen3-0.6B. Each labeled point is a language. **X:** final-token hidden-state effective rank; **Y:** centered logit-matrix effective rank on the same histories ($n=300$). Higher rank means a more spread-out spectrum.</span>
 
-- Language orderings align more for OLMo (ρ = 0.829) than Qwen (ρ = 0.257).
+- Language orderings align more for OLMo (ρ = 0.83) than Qwen (ρ = 0.03).
 - Only six languages; reported p-values are unadjusted, so a general relationship is not established.
 
 ---
@@ -478,7 +478,7 @@ $$\mathrm{KL}_{ij}=\sum_{t=1}^{50}P_{ijt}\log\frac{P_{ijt}}{Q_{ijt}},\qquad \ove
 - English has the lowest raw α across models at $n=2000$ with token windows
 - Length controls and the untrained baseline change how language differences can be interpreted
 - **A general lower-resource → lower-rank relationship is not established**
-- Most $n=2000$ results are single-seed point estimates; independent seeds and further controls are needed
+- At $n=300$, language orderings hold across sampling seeds (1B: 100 seeds, 7B: 10); $n=2000$ results remain single-seed point estimates
 
 <span class="small">Full results: [report/REPORT.md](REPORT.md); methods: [report/APPENDIX.md](APPENDIX.md). Figures from that report and results/figures.</span>
 
@@ -495,8 +495,8 @@ $$\mathrm{KL}_{ij}=\sum_{t=1}^{50}P_{ijt}\log\frac{P_{ijt}}{Q_{ijt}},\qquad \ove
 
 <span class="small">OLMo-2 1B · Wikipedia · 12–48-token windows · $n=300$, $k=50$, bf16 · seeds 0–99 per language (1,300 matrices, 13 languages). **X:** language; **Y:** raw α. Dots show all seed estimates; boxes show quartiles and medians.</span>
 
-- Median α: en 0.454 < te 0.565 < sw 0.566 < ja 0.567 < km 0.583 < zh 0.587.
-- Across-seed sample SD: 0.008–0.013; sampling spread, not training uncertainty.
+- Median α: en 0.376 < fr, es, de, ru 0.40–0.41 < ko, el, ja, te, ar 0.48–0.50 < sw 0.507 < zh 0.512 < km 0.513.
+- Across-seed sample SD: 0.008–0.014; sampling spread, not training uncertainty.
 
 ---
 
@@ -504,12 +504,29 @@ $$\mathrm{KL}_{ij}=\sum_{t=1}^{50}P_{ijt}\log\frac{P_{ijt}}{Q_{ijt}},\qquad \ove
 
 | Language | Seed | Raw α | Language median α |
 | --- | ---: | ---: | ---: |
-| English | 31 | 0.4893 | 0.4540 |
-| Swahili | 55 | 0.5463 | 0.5660 |
-| Telugu | 76 | 0.6000 | 0.5650 |
+| English | 31 | 0.4170 | 0.3756 |
+| Swahili | 52 | 0.5329 | 0.5070 |
+| Telugu | 76 | 0.5243 | 0.4933 |
 
 - All seed estimates are retained, including these selected extremes.
 - Spectra and sampled inputs have not been inspected here; the cause is unresolved.
 - Replication covers one checkpoint at $n=300$; $n=2000$ results remain single-seed estimates.
 
 <span class="small">Source: [per-seed CSV](../results/seed_variability/token_window_alpha_100seeds.csv). Protocol and summary: final supplement in [REPORT.md](REPORT.md).</span>
+
+---
+
+# Supplement: 10 sampling seeds with OLMo-2 7B
+
+<div class="figure">
+
+![height:300px](figures/supp/S7_token_window_alpha_7b_10seeds.png)
+
+</div>
+
+<span class="small">OLMo-2 7B · Wikipedia · 12–48-token windows · $n=300$, $k=50$, bf16 · seeds 0–9 per language (130 matrices, 13 languages). **X:** language; **Y:** raw α.</span>
+
+- Language medians follow the 1B 100-seed medians (Spearman ρ = 0.96): English lowest (0.350), Chinese highest (0.505).
+- 7B α is 0.026–0.069 lower than 1B except for Chinese (0.512 → 0.505); across-seed SD 0.004–0.013.
+
+<span class="small">Source: [per-seed CSV](../results/seed_variability/token_window_alpha_7b_10seeds.csv).</span>
