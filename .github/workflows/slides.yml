@@ -28,6 +28,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install fonts for CJK, Khmer and Telugu
+        # The runner has no fonts for these scripts, so Chromium draws them as empty boxes.
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends fonts-noto-cjk fonts-noto-core
+          fc-cache -f
       - name: Build PDF
         run: npx --yes @marp-team/marp-cli@4.5.1 --allow-local-files report/presentation.md -o report/presentation.pdf
       - name: Upload PDF
