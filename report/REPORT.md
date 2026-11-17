@@ -24,8 +24,10 @@ The completed results revise the pilot interpretation:
    (supplements below).
 2. **The large te/km exponent is not evidence that training scarcity alone caused it.** Both
    languages already have large α in the untrained OLMo checkpoint, at n=2000 and under both
-   character and token controls. This is consistent with tokenizer/input structure contributing
-   to the effect; the experiment does not identify a tokenizer-only causal effect.
+   character and token controls. With ten added languages (§3b), every language whose OLMo-2
+   tokens are at least 90% byte fragments has step-0 α 0.36–0.42 and every other language
+   0.14–0.25; after training the split disappears. This is consistent with tokenizer/input
+   structure driving the step-0 effect; it does not identify a tokenizer-only causal effect.
 3. **There is no general monotone resource-to-rank law in this grid.** Raw α, centered α, effective
    rank, and restricted KL give different orderings. Resource correlations are computed for OLMo
    only, because Qwen3's training-data language mix is not public; none is consistent across
@@ -224,6 +226,8 @@ causal interpretation.
 
 ## 3. What is present before training?
 
+### 3a. Six main languages at n=2000
+
 ![OLMo-2 1B trained and step-0 checkpoints under both controls, n=2000.](figures/main/fig5_training_baseline.png)
 
 
@@ -249,6 +253,52 @@ statistics provide a plausible mechanism: OLMo uses 5,136 distinct token types f
 Repeated token patterns can constrain the logit spectrum before learning. The untrained checkpoint
 also includes the architecture, initialization, tokenizer, and sampling protocol, so it does not
 isolate which of these mechanisms is responsible.
+
+### 3b. Step-0 α follows byte fragmentation (16 languages, n=300)
+
+To test whether the km/te step-0 result reflects tokenization, ten languages outside the main grid were
+added: four in Latin script (so, zu, ha, yo) and six in scripts that the OLMo-2 byte-level BPE barely
+covers (ka, hy, lo, my, si, am). Matrices use OLMo-2 1B trained and step 0, 12–48-token windows, n=300,
+bf16, Wikipedia samples streamed with the same sampler. They are stored under results/tokenization/ so
+that the main tables are unchanged.
+
+![Byte-fragment share (top) and raw α for trained and step-0 OLMo-2 1B (bottom), 16 languages.](figures/main/fig5_tokenization.png)
+
+| Language | Script | Tokens/char | Types | Byte fragments | α step 0 | α trained |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| **sw** | Latin | 0.38 | 3,002 | 0% | 0.18 | 0.51 |
+| zu | Latin | 0.39 | 3,103 | 0% | 0.15 | 0.50 |
+| **en** | Latin | 0.24 | 5,136 | 0% | 0.21 | 0.38 |
+| so | Latin | 0.39 | 3,159 | 1% | 0.17 | 0.55 |
+| ha | Latin | 0.38 | 2,875 | 2% | 0.18 | 0.47 |
+| yo | Latin (diacritics) | 0.51 | 3,353 | 11% | 0.25 | 0.56 |
+| **ja** | Kana + Kanji | 1.06 | 2,136 | 38% | 0.18 | 0.49 |
+| **zh** | Hanzi | 1.19 | 2,750 | 52% | 0.14 | 0.52 |
+| ka | Georgian | 1.69 | 1,018 | 90% | 0.41 | 0.52 |
+| hy | Armenian | 1.74 | 810 | 91% | 0.41 | 0.48 |
+| **km** | Khmer | 1.49 | 1,106 | 92% | 0.36 | 0.52 |
+| lo | Lao | 1.80 | 1,225 | 94% | 0.42 | 0.50 |
+| my | Myanmar | 1.90 | 512 | 96% | 0.42 | 0.50 |
+| **te** | Telugu | 1.67 | 492 | 97% | 0.42 | 0.50 |
+| si | Sinhala | 1.72 | 778 | 97% | 0.40 | 0.51 |
+| am | Ge'ez | 2.25 | 719 | 98% | 0.41 | 0.52 |
+
+**Bold** = the six main languages. Tokenizer statistics come from seed-0 n=300 character-window samples
+(600 texts per language); a byte fragment is a token that decodes to U+FFFD on its own. α is the
+median over sampling seeds: main six, 5 trained seeds and 1 step-0 seed; added ten, 1 seed each
+(seeds 1–4 are being computed).
+
+- **Step 0:** the eight languages with at least 90% byte fragments all have α 0.36–0.42; the other
+  eight all have 0.14–0.25. No language falls between the two groups. zh and ja (38–52% fragments)
+  stay with the low group, so partial fragmentation does not raise step-0 α.
+- **Trained:** the groups no longer separate. All languages except en (0.38) lie in 0.47–0.56.
+- Near-fully fragmented text uses few token types (492–1,225 vs. 2,136–5,136), so at random
+  initialization many histories end in the same few tokens and the logit rows are more alike. This is
+  a plausible mechanism, not a tested one. The step-0 checkpoint is one initialization; other
+  initializations were not tried.
+
+Source: scripts/run_extra_langs.py (matrices), scripts/measure/tokenizer_stats.py (statistics),
+scripts/report/tokenization.py (table results/tables/tokenization.csv and figure).
 
 ## 4. Centering and operational approximation matter
 
