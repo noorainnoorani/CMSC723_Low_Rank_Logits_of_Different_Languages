@@ -2,7 +2,7 @@
 models: [olmo2-1b, qwen3-0.6b]           # keys of lrm.model.MODELS
 large_models: [qwen3-8b, olmo2-7b]       # model-size comparison at n (scripts/run_scale.py)
 untrained: olmo2-1b@stage1-step0-tokens0B
-wikipedia_langs: [en, sw, ja, zh, km, te]
+wikipedia_langs: [en, sw, ja, zh, km, te, fr, de, es, ru, ko, ar, el]
 polymath_langs: [en, zh, ja, th, bn, sw, te]
 seeds: [0, 1, 2]                         # 1 and 2 are used only for the token-window replicates
 token_match_reference: en

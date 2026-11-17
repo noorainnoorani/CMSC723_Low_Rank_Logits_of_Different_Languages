@@ -10,3 +10,10 @@ te: {name: Telugu,   wiki_articles: 87854,   cc_share_pct: 0.0191}
 km: {name: Khmer,    wiki_articles: 11994,   cc_share_pct: 0.0107}
 bn: {name: Bengali,  wiki_articles: 143069,  cc_share_pct: 0.1100}
 th: {name: Thai,     wiki_articles: 159719,  cc_share_pct: 0.3577}
+fr: {name: French,   wiki_articles: 2564646, cc_share_pct: 4.6769}
+de: {name: German,   wiki_articles: 2845308, cc_share_pct: 5.7252}
+es: {name: Spanish,  wiki_articles: 1841155, cc_share_pct: 4.7448}
+ru: {name: Russian,  wiki_articles: 1945063, cc_share_pct: 6.6954}
+ko: {name: Korean,   wiki_articles: 647897,  cc_share_pct: 0.8396}
+ar: {name: Arabic,   wiki_articles: 1219201, cc_share_pct: 0.6679}
+el: {name: Greek,    wiki_articles: 226834,  cc_share_pct: 0.5190}
