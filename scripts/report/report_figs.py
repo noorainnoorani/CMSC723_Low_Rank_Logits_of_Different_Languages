@@ -38,8 +38,8 @@ for m, _ in runs:
         is_reference_reuse=False,
     ))
 table = pd.DataFrame(rows)
-# Drop bf16 reruns of fp32 runs (precision check, S1) so each condition has one row.
-rerun = table.duplicated(['protocol', 'model', 'lang', 'n', 'seed'], keep=False) & (table.dtype != 'float32')
+# All runs are bf16; drop any leftover fp32 run of the same condition so each condition has one row.
+rerun = table.duplicated(['protocol', 'model', 'lang', 'n', 'seed'], keep=False) & (table.dtype == 'float32')
 table = table[~rerun].reset_index(drop=True)
 # English uses the same char-protocol matrix as the token-matched reference, at each size/dtype.
 for (model, n, dtype, seed), group in table[table.protocol == 'char, token-matched'].groupby(['model', 'n', 'dtype', 'seed']):

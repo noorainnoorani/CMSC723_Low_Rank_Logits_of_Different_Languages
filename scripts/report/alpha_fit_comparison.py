@@ -15,7 +15,10 @@ fam = []
 
 rows = []
 for c in sorted((MATRIX_DIR.parent / "summary_cache").glob("*.json")):
-    d = json.loads(c.read_text()); L = d["legacy_fit"]
+    d = json.loads(c.read_text())
+    if "legacy_fit" not in d:  # computed after the fit change; nothing to compare
+        continue
+    L = d["legacy_fit"]
     r = dict(tag=c.stem, alpha_old=L["alpha"], alpha_new=d["alpha"],
              alpha_centered_old=L["alpha_centered"], alpha_centered_new=d["alpha_centered"])
     for f, v in d["downsized"].items():

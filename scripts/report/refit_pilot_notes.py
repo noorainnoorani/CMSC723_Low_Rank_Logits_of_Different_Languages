@@ -1,6 +1,6 @@
 """Recompute the pilot alpha_vs_n / alpha_vs_k entries of results/precision/notes.json with the current fit.
 
-Both come from the fp32 n=300 'char (paper)' OLMo-2 1B matrices (seed 0): alpha_vs_n uses the nested downsized
+Both come from the bf16 n=300 'char (paper)' OLMo-2 1B matrices (seed 0): alpha_vs_n uses the nested downsized
 submatrices (factors 16, 8, 4, 2, 1), alpha_vs_k keeps the first k of the 50 top-token columns of each future.
 The legacy fit reproduces the previously stored numbers exactly; those are kept under legacy_alpha_vs_n/_k.
 """
@@ -16,7 +16,7 @@ for key in ("alpha_vs_n", "alpha_vs_k"):
     notes.setdefault("legacy_" + key, copy.deepcopy(notes[key]))
 runs = {m["lang"]: (m, p) for m, p in load_runs()
         if m["model"] == "olmo2-1b" and m["protocol"] == "char (paper)" and m["seed"] == 0
-        and m["n_hist"] == 300 and m.get("dtype", "float32") == "float32"}
+        and m["n_hist"] == 300 and m.get("dtype", "float32") == "bfloat16"}
 for lang in notes["alpha_vs_n"]:
     meta, npy = runs[lang]
     M = np.load(npy)
