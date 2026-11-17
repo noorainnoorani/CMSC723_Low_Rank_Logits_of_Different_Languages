@@ -338,13 +338,13 @@ $$\log\sigma_{i+1} = c - \alpha\log\frac{i}{n} + \beta\log\frac{n-i}{n},\qquad i
 
 <div class="figure">
 
-![height:300px](figures/main/fig5_training_baseline.png)
+![height:320px](figures/main/fig5_training_baseline_token.png)
 
 </div>
 
-<span class="small">**Axes:** language vs. raw α. **Left:** character windows; **right:** token windows. Black circles = trained OLMo-2 1B; gray squares = the same architecture at step 0.</span>
+<span class="small">**Axes:** language vs. raw α. Black circles = trained OLMo-2 1B; gray squares = the same architecture at step 0. 12–48-token windows, $n=2000$, seed 0; character windows give the same pattern (REPORT.md §3).</span>
 
-- Khmer and Telugu already have higher α **before training**, under both length controls.
+- Khmer and Telugu already have higher α **before training** (0.46, 0.50 vs. 0.25–0.31); training raises the other four languages much more.
 - In the $n=300$ character-window samples, OLMo uses **5,136 English token types**, versus **1,106 Khmer** and **492 Telugu**.
 - Repeated token patterns are a plausible contributor to fast decay; these observations do not isolate the tokenizer as the cause.
 
