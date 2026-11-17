@@ -58,6 +58,7 @@ plots = [
     ('fig3_hidden_vs_logit', figures.hidden_vs_logit(table, figures.load_measurement('hidden_geometry'))),
     ('fig4_scale_and_model_size', figures.scale_and_model_size(table)),
     ('fig5_training_baseline', figures.training_baseline(table)),
+    ('fig5_training_baseline_token', figures.training_baseline(table, ['token window'])),
     ('fig6_rank_and_kl', figures.rank_and_kl(table)),
     ('fig6a_centering_effect', figures.centering_effect()),
     ('fig6b_centered_spectra', figures.centered_spectra()),

@@ -106,15 +106,15 @@ def scale_and_model_size(table):
         axes[1].plot(x, d.loc[WIKI_LANGS, "alpha"], marker=marker, color=color, label=model)
     for ax in axes:
         ax.set_xticks(x, WIKI_LANGS); ax.set_ylabel("power-law exponent α"); ax.legend(frameon=False, fontsize=8)
-    axes[0].set_title("Matrix size: fp32 pilot vs. bf16 scale-up", fontsize=10)
-    axes[1].set_title("Model size: n=2000, bf16 throughout", fontsize=10)
+    axes[0].set_title("Matrix size: n=300 pilot vs. n=2000 scale-up (bf16)", fontsize=10)
+    axes[1].set_title("Model size: n=2000 (bf16)", fontsize=10)
     fig.tight_layout()
     return fig
 
 
-def training_baseline(table):
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.2), sharey=True)
-    for ax, protocol in zip(axes, ["char (paper)", "token window"]):
+def training_baseline(table, protocols=("char (paper)", "token window")):
+    fig, axes = plt.subplots(1, len(protocols), figsize=(5.5 * len(protocols), 4.2), sharey=True, squeeze=False)
+    for ax, protocol in zip(axes[0], protocols):
         for untrained, marker, color in [(False, "o", INK), (True, "s", MUTED)]:
             label = protocol + (" · untrained" if untrained else "")
             d = table[(table.base_model == "olmo2-1b") & (table.protocol == label) & (table.n == 2000) & (table.seed == 0)].set_index("lang")

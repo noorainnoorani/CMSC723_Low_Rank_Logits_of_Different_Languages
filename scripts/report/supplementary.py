@@ -79,7 +79,7 @@ if runs:
         ax.plot([int(k) for k in values], list(values.values()), "o-", ms=5, color=COLORS[lang], label=lang)
     ax.set_xscale("log"); ax.set_xticks([5, 10, 20, 50], ["5", "10", "20", "50"])
     ax.set_xlabel("k (top tokens per future)"); ax.set_ylabel("fitted α")
-    ax.set_title("Pilot sensitivity to k (n=300, fp32)", fontsize=10); ax.legend(frameon=False, fontsize=8)
+    ax.set_title("Pilot sensitivity to k (n=300, bf16)", fontsize=10); ax.legend(frameon=False, fontsize=8)
     fig.tight_layout(); fig.savefig(FIG / "S4_k_sensitivity.png", dpi=150); plt.close(fig)
 
     # S5. Length control: equal characters, unequal tokens.
