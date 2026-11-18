@@ -18,6 +18,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: slides-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   pdf:
     runs-on: ubuntu-latest
@@ -47,8 +51,23 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add report/presentation.pdf
-          if ! git diff --cached --quiet; then
+          for attempt in 1 2 3; do
+            git fetch origin "$GITHUB_REF_NAME"
+            if [ "$(git rev-parse HEAD)" != "$(git rev-parse FETCH_HEAD)" ]; then
+              # This disposable checkout may have fallen behind during PDF generation.
+              # Rebuild from the latest sources rather than pushing an outdated PDF.
+              git reset --hard FETCH_HEAD
+              npx --yes @marp-team/marp-cli@4.5.1 --allow-local-files report/presentation.md -o report/presentation.pdf
+            fi
+            git add report/presentation.pdf
+            if git diff --cached --quiet; then
+              exit 0
+            fi
             git commit -m 'Update generated slides PDF'
-            git push
-          fi
+            if git push origin "HEAD:$GITHUB_REF_NAME"; then
+              exit 0
+            fi
+            echo "Branch advanced during PDF generation; retrying ($attempt/3)."
+          done
+          echo 'Could not publish the PDF after three attempts.' >&2
+          exit 1

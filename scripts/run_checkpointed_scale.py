@@ -132,7 +132,10 @@ def prepare_manifest(args, lang, directory):
         if manifest["config"] != config:
             raise ValueError("Saved sampling configuration differs from requested run")
         return manifest
-    tokenizer = AutoTokenizer.from_pretrained(MODELS[args.model])
+    model_path = getattr(args, "model_path", None)
+    tokenizer = AutoTokenizer.from_pretrained(
+        str(model_path) if model_path is not None else MODELS[args.model],
+        local_files_only=model_path is not None)
     requested_articles = max(args.pool_articles, 2 * config["max_n"])
     if total_articles is not None:
         requested_articles = min(requested_articles, total_articles)
