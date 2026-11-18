@@ -602,14 +602,15 @@ $$\mathrm{KL}_{ij}=\sum_{t=1}^{50}P_{ijt}\log\frac{P_{ijt}}{Q_{ijt}},\qquad \ove
 
 <div class="figure">
 
-![height:340px](figures/supp/S6_token_window_alpha_100seeds.png)
+![width:1180px](figures/supp/S6_token_window_alpha_100seeds.png)
 
 </div>
 
-<span class="small">OLMo-2 1B · Wikipedia · 12–48-token windows · $n=300$, $k=50$, bf16 · seeds 0–99 per language (1,300 matrices, 13 languages). **X:** language; **Y:** raw α. Dots show all seed estimates; boxes show quartiles and medians.</span>
+<span class="small">OLMo-2 1B · Wikipedia · 12–48-token windows · $n=300$, $k=50$, bf16 · seeds 0–99 per language (2,300 matrices, 23 languages: the 13 seed-study languages plus the 10 added in Result 3b). **X:** language; **Y:** raw α. Dots show all seed estimates; boxes show quartiles and medians.</span>
 
-- Median α: en 0.376 < fr, es, de, ru 0.40–0.41 < ko, el, ja, te, ar 0.48–0.50 < sw 0.507 < zh 0.512 < km 0.513.
-- Across-seed sample SD: 0.008–0.014; sampling spread, not training uncertainty.
+- Median α: en 0.376 < fr, es, de, ru 0.40–0.41 < the other 18 languages 0.475–0.561 (yo highest, then so 0.552).
+- English is lowest in 96 of 100 seeds (fr or es in the rest); yo or so is highest in 98.
+- Across-seed sample SD: 0.007–0.023 (widest: am, ka); sampling spread, not training uncertainty.
 
 ---
 
