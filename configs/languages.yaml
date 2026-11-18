@@ -17,3 +17,14 @@ ru: {name: Russian,  wiki_articles: 1945063, cc_share_pct: 6.6954}
 ko: {name: Korean,   wiki_articles: 647897,  cc_share_pct: 0.8396}
 ar: {name: Arabic,   wiki_articles: 1219201, cc_share_pct: 0.6679}
 el: {name: Greek,    wiki_articles: 226834,  cc_share_pct: 0.5190}
+# Added for the tokenization study (Result 3b; results/tokenization/), not part of the main grid.
+so: {name: Somali,   wiki_articles: 9021,    cc_share_pct: 0.0056}
+zu: {name: Zulu,     wiki_articles: 11561,   cc_share_pct: 0.0018}
+ha: {name: Hausa,    wiki_articles: 36492,   cc_share_pct: 0.0030}
+yo: {name: Yoruba,   wiki_articles: 33819,   cc_share_pct: 0.0017}
+ka: {name: Georgian, wiki_articles: 169602,  cc_share_pct: 0.0457}
+hy: {name: Armenian, wiki_articles: 303036,  cc_share_pct: 0.0315}
+lo: {name: Lao,      wiki_articles: 5014,    cc_share_pct: 0.0055}
+my: {name: Burmese,  wiki_articles: 109310,  cc_share_pct: 0.0165}
+si: {name: Sinhala,  wiki_articles: 23065,   cc_share_pct: 0.0085}
+am: {name: Amharic,  wiki_articles: 13906,   cc_share_pct: 0.0046}

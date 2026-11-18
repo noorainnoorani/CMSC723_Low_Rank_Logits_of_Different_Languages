@@ -9,7 +9,10 @@
   "bytes_per_token": 1.467793708538412,
   "token_types": 512,
   "byte_fragment_types": 80,
-  "byte_fragment_share": 0.9563003780583493
+  "byte_fragment_share": 0.9563003780583493,
+  "token_entropy_bits": 3.8340533611392256,
+  "effective_token_types": 14.261495416284518,
+  "gzip_ratio": 0.21380625245891716
  },
  {
   "model": "olmo2-1b",
@@ -21,7 +24,10 @@
   "bytes_per_token": 1.1070674357692394,
   "token_types": 719,
   "byte_fragment_types": 80,
-  "byte_fragment_share": 0.9809415785506943
+  "byte_fragment_share": 0.9809415785506943,
+  "token_entropy_bits": 4.361422056055667,
+  "effective_token_types": 20.55506538632166,
+  "gzip_ratio": 0.329117323236392
  },
  {
   "model": "olmo2-1b",
@@ -33,7 +39,10 @@
   "bytes_per_token": 1.487226188028162,
   "token_types": 778,
   "byte_fragment_types": 77,
-  "byte_fragment_share": 0.9744817523966197
+  "byte_fragment_share": 0.9744817523966197,
+  "token_entropy_bits": 4.548477907002861,
+  "effective_token_types": 23.400669593901217,
+  "gzip_ratio": 0.24893263990451145
  },
  {
   "model": "olmo2-1b",
@@ -45,7 +54,10 @@
   "bytes_per_token": 1.4637573827553647,
   "token_types": 1225,
   "byte_fragment_types": 71,
-  "byte_fragment_share": 0.9428912628908926
+  "byte_fragment_share": 0.9428912628908926,
+  "token_entropy_bits": 4.578737812514862,
+  "effective_token_types": 23.89667206901579,
+  "gzip_ratio": 0.26414309746277964
  },
  {
   "model": "olmo2-1b",
@@ -57,7 +69,10 @@
   "bytes_per_token": 2.6360759493670884,
   "token_types": 2875,
   "byte_fragment_types": 25,
-  "byte_fragment_share": 0.022415611814345992
+  "byte_fragment_share": 0.022415611814345992,
+  "token_entropy_bits": 9.172430776851701,
+  "effective_token_types": 577.001307107234,
+  "gzip_ratio": 0.4458109781262897
  },
  {
   "model": "olmo2-1b",
@@ -69,7 +84,10 @@
   "bytes_per_token": 2.542258915652396,
   "token_types": 3103,
   "byte_fragment_types": 11,
-  "byte_fragment_share": 0.0007234658268788834
+  "byte_fragment_share": 0.0007234658268788834,
+  "token_entropy_bits": 9.576243464856132,
+  "effective_token_types": 763.3725316136232,
+  "gzip_ratio": 0.4697615062068051
  },
  {
   "model": "olmo2-1b",
@@ -81,7 +99,10 @@
   "bytes_per_token": 2.562038117464022,
   "token_types": 3159,
   "byte_fragment_types": 53,
-  "byte_fragment_share": 0.00786550844893902
+  "byte_fragment_share": 0.00786550844893902,
+  "token_entropy_bits": 9.418807711483447,
+  "effective_token_types": 684.453020764799,
+  "gzip_ratio": 0.47413246050566116
  },
  {
   "model": "olmo2-1b",
@@ -93,7 +114,10 @@
   "bytes_per_token": 2.325915483502836,
   "token_types": 3353,
   "byte_fragment_types": 59,
-  "byte_fragment_share": 0.1127110395059242
+  "byte_fragment_share": 0.1127110395059242,
+  "token_entropy_bits": 8.643180678948037,
+  "effective_token_types": 399.8127524707462,
+  "gzip_ratio": 0.47137849631590245
  },
  {
   "model": "olmo2-1b",
@@ -105,7 +129,10 @@
   "bytes_per_token": 1.498462682368072,
   "token_types": 1018,
   "byte_fragment_types": 47,
-  "byte_fragment_share": 0.8969293838672079
+  "byte_fragment_share": 0.8969293838672079,
+  "token_entropy_bits": 3.8429628992219413,
+  "effective_token_types": 14.3498415250218,
+  "gzip_ratio": 0.2267517965431571
  },
  {
   "model": "olmo2-1b",
@@ -117,7 +144,10 @@
   "bytes_per_token": 1.0343217641271005,
   "token_types": 810,
   "byte_fragment_types": 63,
-  "byte_fragment_share": 0.9085331738467771
+  "byte_fragment_share": 0.9085331738467771,
+  "token_entropy_bits": 4.088561892514288,
+  "effective_token_types": 17.012955607035156,
+  "gzip_ratio": 0.29264628140563703
  },
  {
   "model": "qwen3-0.6b",
@@ -129,7 +159,10 @@
   "bytes_per_token": 1.8905950316408449,
   "token_types": 512,
   "byte_fragment_types": 48,
-  "byte_fragment_share": 0.676597259707595
+  "byte_fragment_share": 0.676597259707595,
+  "token_entropy_bits": 4.487857878698954,
+  "effective_token_types": 22.437777533968013,
+  "gzip_ratio": 0.21380625245891716
  },
  {
   "model": "qwen3-0.6b",
@@ -141,7 +174,10 @@
   "bytes_per_token": 2.0196716401655412,
   "token_types": 710,
   "byte_fragment_types": 79,
-  "byte_fragment_share": 0.5783326072751035
+  "byte_fragment_share": 0.5783326072751035,
+  "token_entropy_bits": 6.360523540270636,
+  "effective_token_types": 82.16907040624186,
+  "gzip_ratio": 0.329117323236392
  },
  {
   "model": "qwen3-0.6b",
@@ -153,7 +189,10 @@
   "bytes_per_token": 1.8450175536631883,
   "token_types": 696,
   "byte_fragment_types": 67,
-  "byte_fragment_share": 0.7183031863846743
+  "byte_fragment_share": 0.7183031863846743,
+  "token_entropy_bits": 5.104777540891237,
+  "effective_token_types": 34.41051409079225,
+  "gzip_ratio": 0.24893263990451145
  },
  {
   "model": "qwen3-0.6b",
@@ -165,7 +204,10 @@
   "bytes_per_token": 2.333156263833555,
   "token_types": 1355,
   "byte_fragment_types": 56,
-  "byte_fragment_share": 0.42951158329644384
+  "byte_fragment_share": 0.42951158329644384,
+  "token_entropy_bits": 5.929296011301819,
+  "effective_token_types": 60.93908830673583,
+  "gzip_ratio": 0.26414309746277964
  },
  {
   "model": "qwen3-0.6b",
@@ -177,7 +219,10 @@
   "bytes_per_token": 2.587068110253203,
   "token_types": 2750,
   "byte_fragment_types": 9,
-  "byte_fragment_share": 0.0008627011171979468
+  "byte_fragment_share": 0.0008627011171979468,
+  "token_entropy_bits": 9.044478679278935,
+  "effective_token_types": 528.0309482913773,
+  "gzip_ratio": 0.4458109781262897
  },
  {
   "model": "qwen3-0.6b",
@@ -189,7 +234,10 @@
   "bytes_per_token": 2.505158097794179,
   "token_types": 3031,
   "byte_fragment_types": 5,
-  "byte_fragment_share": 0.000461293298666443
+  "byte_fragment_share": 0.000461293298666443,
+  "token_entropy_bits": 9.512217502945397,
+  "effective_token_types": 730.2352503927533,
+  "gzip_ratio": 0.4697615062068051
  },
  {
   "model": "qwen3-0.6b",
@@ -201,7 +249,10 @@
   "bytes_per_token": 2.5285988483685222,
   "token_types": 3069,
   "byte_fragment_types": 22,
-  "byte_fragment_share": 0.002345915973555129
+  "byte_fragment_share": 0.002345915973555129,
+  "token_entropy_bits": 9.309359072040536,
+  "effective_token_types": 634.4484213394428,
+  "gzip_ratio": 0.47413246050566116
  },
  {
   "model": "qwen3-0.6b",
@@ -213,7 +264,10 @@
   "bytes_per_token": 2.4064453396305043,
   "token_types": 3288,
   "byte_fragment_types": 26,
-  "byte_fragment_share": 0.037435754965967495
+  "byte_fragment_share": 0.037435754965967495,
+  "token_entropy_bits": 8.749005740542822,
+  "effective_token_types": 430.2423530920282,
+  "gzip_ratio": 0.47137849631590245
  },
  {
   "model": "qwen3-0.6b",
@@ -225,7 +279,10 @@
   "bytes_per_token": 2.6584370209276624,
   "token_types": 787,
   "byte_fragment_types": 8,
-  "byte_fragment_share": 0.005632999393917787
+  "byte_fragment_share": 0.005632999393917787,
+  "token_entropy_bits": 4.939411281596403,
+  "effective_token_types": 30.68392811874804,
+  "gzip_ratio": 0.2267517965431571
  },
  {
   "model": "qwen3-0.6b",
@@ -237,6 +294,9 @@
   "bytes_per_token": 1.866420651360337,
   "token_types": 654,
   "byte_fragment_types": 11,
-  "byte_fragment_share": 0.004177618409371791
+  "byte_fragment_share": 0.004177618409371791,
+  "token_entropy_bits": 5.132851346768589,
+  "effective_token_types": 35.086675367755554,
+  "gzip_ratio": 0.29264628140563703
  }
 ]
