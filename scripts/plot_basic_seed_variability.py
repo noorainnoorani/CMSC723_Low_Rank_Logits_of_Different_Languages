@@ -9,6 +9,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from lrm.analysis import fit_power_law, normalized_sv
 from lrm.config import CONFIG, MATRIX_DIR, ROOT
+from lrm.style import COLORS
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument('--model', default='olmo2-1b')
@@ -54,8 +55,8 @@ values = [df[df.lang == lang].alpha.to_numpy() for lang in langs]
 ax.boxplot(values, tick_labels=[NAMES.get(l, l) for l in langs] if a.full_names else langs, showfliers=False)
 if a.full_names:
     plt.setp(ax.get_xticklabels(), rotation=35, ha='right', rotation_mode='anchor')
-for i, v in enumerate(values, 1):
-    ax.scatter(i + np.linspace(-.12, .12, len(v)), v, s=18)
+for i, (lang, v) in enumerate(zip(langs, values), 1):
+    ax.scatter(i + np.linspace(-.12, .12, len(v)), v, s=18, color=COLORS[lang])
 window = 'history=future=48 tokens' if a.length == 'fixed48' else f'{a.length} token window'
 ax.set(xlabel='Language', ylabel='α', title=f'{MODEL_NAMES.get(a.model, a.model)} · {window} · bf16 · {df.seed.nunique()} sampling seeds')
 fig.tight_layout()
