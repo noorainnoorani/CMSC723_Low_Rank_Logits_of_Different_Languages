@@ -24,11 +24,11 @@ The completed results revise the pilot interpretation:
    (supplements below).
 2. **The large te/km exponent is not evidence that training scarcity alone caused it.** Both
    languages already have large α in the untrained OLMo checkpoint, at n=2000 and under both
-   character and token controls. With ten added languages (§3b), every language whose OLMo-2
-   tokens are at least 90% byte fragments has step-0 α 0.37–0.42 and every other language
-   0.14–0.25; after training the split disappears. ja and zh, though partly fragmented, stay low
-   because their tokens remain diverse; the effective number of token types tracks step-0 α best
-   (§3c). This is consistent with tokenizer/input structure driving the step-0 effect; it does not
+   character and token controls. With seventeen added languages (§3b), every language whose OLMo-2
+   tokens are roughly 90% or more byte fragments has step-0 α 0.37–0.42 and every other language
+   0.14–0.29; after training the split disappears. ja, zh, and ko, though partly fragmented, stay low
+   because their tokens remain diverse; the effective number of token types tracks step-0 α better
+   than the byte-fragment share (§3c). This is consistent with tokenizer/input structure driving the step-0 effect; it does not
    identify a tokenizer-only causal effect.
 3. **There is no general monotone resource-to-rank law in this grid.** Raw α, centered α, effective
    rank, and restricted KL give different orderings. Resource correlations are computed for OLMo
@@ -256,25 +256,35 @@ Repeated token patterns can constrain the logit spectrum before learning. The un
 also includes the architecture, initialization, tokenizer, and sampling protocol, so it does not
 isolate which of these mechanisms is responsible.
 
-### 3b. Step-0 α is high for scripts split into bytes (16 languages, n=300)
+### 3b. Step-0 α is high for scripts split into bytes (23 languages, n=300)
 
 To test whether the km/te step-0 result reflects tokenization, ten languages outside the main grid were
 added: four in Latin script (so, zu, ha, yo) and six in scripts that the OLMo-2 byte-level BPE barely
-covers (ka, hy, lo, my, si, am). Matrices use OLMo-2 1B trained and step 0, 12–48-token windows, n=300,
-bf16, with the same Wikipedia sampler. They are stored under results/tokenization/ so that the main
-tables are unchanged.
+covers (ka, hy, lo, my, si, am). Four further script controls are Korean (ko, Hangul), Arabic (ar),
+Greek (el), and Russian (ru, Cyrillic), and three high-resource Latin-script controls are French (fr),
+German (de), and Spanish (es). Matrices use OLMo-2 1B trained and step 0, 12–48-token windows, n=300,
+bf16, with the same Wikipedia sampler. The ko/ar/el/ru step-0 seeds 1–4 and fr/de/es step-0 seeds 0–4 are read from
+results/matrices/token_window_seeds/; the other added-language matrices and seed-0 controls are
+under results/tokenization/. These runs are separate from the main experiment grid.
 
-![Byte-fragment share (top) and raw α for trained and step-0 OLMo-2 1B (bottom), 16 languages.](figures/main/fig5_tokenization.png)
+![Byte-fragment share (top) and raw α for trained and step-0 OLMo-2 1B (bottom), 23 languages.](figures/main/fig5_tokenization.png)
 
 | Language | Script | Byte fragments | Types | Effective types | α step 0 | α trained |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | **sw** | Latin | 0% | 3,002 | 654 | 0.19 | 0.51 |
+| de | Latin | 0% | 4,436 | 1,401 | 0.17 | 0.41 |
 | zu | Latin | 0% | 3,103 | 763 | 0.15 | 0.50 |
+| es | Latin | 0% | 4,557 | 1,152 | 0.21 | 0.42 |
 | **en** | Latin | 0% | 5,136 | 1,309 | 0.22 | 0.38 |
+| fr | Latin | 0% | 4,168 | 1,027 | 0.18 | 0.40 |
 | so | Latin | 1% | 3,159 | 684 | 0.16 | 0.55 |
+| ru | Cyrillic | 2% | 1,373 | 357 | 0.17 | 0.41 |
 | ha | Latin | 2% | 2,875 | 577 | 0.18 | 0.48 |
+| ar | Arabic | 3% | 652 | 86 | 0.25 | 0.48 |
 | yo | Latin (diacritics) | 11% | 3,353 | 400 | 0.25 | 0.57 |
+| el | Greek | 17% | 647 | 57 | 0.29 | 0.49 |
 | **ja** | Kana + Kanji | 38% | 2,136 | 496 | 0.17 | 0.49 |
+| ko | Hangul | 51% | 1,827 | 345 | 0.17 | 0.48 |
 | **zh** | Hanzi | 52% | 2,750 | 578 | 0.14 | 0.52 |
 | ka | Georgian | 90% | 1,018 | 14 | 0.41 | 0.52 |
 | hy | Armenian | 91% | 810 | 17 | 0.41 | 0.48 |
@@ -290,34 +300,45 @@ tables are unchanged.
 is $2^H$, where $H$ is the entropy (bits) of the token-frequency distribution. α is the median over
 sampling seeds 0–4 for every language and checkpoint.
 
-- **Step 0:** the eight languages with at least 90% byte fragments all have median α 0.37–0.42; the
-  other eight all have 0.14–0.25. Across all 80 step-0 matrices, the lowest value in the first group
-  (0.365, km) is above the highest in the second (0.254, yo); seed ranges within a language are
-  0.01–0.03.
-- **Trained:** the groups no longer separate. All languages except en (0.38) lie in 0.48–0.57.
-  Some differences exceed the seed range (yo 0.566 and so 0.551 are above every seed of the other
-  languages), but they do not follow fragmentation.
+- **Step 0:** the eight most fragmented languages (rounded byte-fragment shares 90–98%) have
+  median α 0.37–0.42; the other fifteen have 0.14–0.29. Across all 115 step-0 matrices, the lowest
+  value in the first group (0.365, km) is above the highest in the second (0.289, el).
+- **Added script controls:** ko has 51% byte fragments but α 0.173, close to ja/zh; ru is also low
+  (0.166). ar (0.254) and el (0.289) occupy intermediate positions and have fewer effective token
+  types (86 and 57) than ko/ru (345 and 357). fr, de, and es are low as well (0.183, 0.168, 0.205). These are language comparisons using one untrained
+  checkpoint; seeds 0–4 resample the texts, not the model initialization.
+- **Trained:** the groups no longer separate. en, fr, de, es, and ru are 0.38–0.42, and the others lie
+  in 0.48–0.57.
+  yo (0.566) and so (0.551) remain above every seed of the other languages, but this ordering does
+  not follow fragmentation.
 
-### 3c. Why ja and zh stay low at step 0
+### 3c. Why ja, zh, and ko stay low at step 0
 
-ja and zh have 38–52% byte fragments but step-0 α of 0.17 and 0.14. Example sentences under the OLMo-2
-tokenizer (orange = a character split into byte-fragment tokens; subscript = number of tokens):
+ja, zh, and ko have 38%, 52%, and 51% byte fragments, respectively, but step-0 α of
+0.166, 0.145, and 0.173. Example sentences under the OLMo-2 tokenizer (orange = a character split into byte-fragment tokens; subscript = number of tokens):
 
 <div class="ex"><b>ja</b> <span class="tk fr">東<sub>2</sub></span><span class="tk">京</span><span class="tk">は</span><span class="tk">日</span><span class="tk">本</span><span class="tk">の</span><span class="tk">首</span><span class="tk">都</span><span class="tk">で</span><span class="tk">あ</span><span class="tk">る</span><span class="tk">。</span> <span class="gl">12 chars → 13 tokens · Tokyo is the capital of Japan.</span></div>
 <div class="ex"><b>ja</b> <span class="tk">私</span><span class="tk">は</span><span class="tk fr">猫<sub>3</sub></span><span class="tk">が</span><span class="tk">好</span><span class="tk">き</span><span class="tk">です</span><span class="tk">。</span> <span class="gl">9 chars → 10 tokens · I like cats.</span></div>
 <div class="ex"><b>zh</b> <span class="tk">北京</span><span class="tk">是</span><span class="tk">中国</span><span class="tk">的</span><span class="tk">首</span><span class="tk">都</span><span class="tk">。</span> <span class="gl">9 chars → 7 tokens · Beijing is the capital of China.</span></div>
 <div class="ex"><b>zh</b> <span class="tk">我</span><span class="tk fr">喜<sub>2</sub></span><span class="tk fr">欢<sub>2</sub></span><span class="tk fr">猫<sub>3</sub></span><span class="tk">。</span> <span class="gl">5 chars → 9 tokens · I like cats.</span></div>
+<div class="ex"><b>ko</b> <span class="tk">서</span><span class="tk fr">울<sub>2</sub></span><span class="tk">은</span><span class="tk">␣대</span><span class="tk">한</span><span class="tk fr">민<sub>2</sub></span><span class="tk fr">국<sub>2</sub></span><span class="tk">의</span><span class="tk">␣수</span><span class="tk">도</span><span class="tk">다</span><span class="tk">.</span> <span class="gl">14 chars → 15 tokens · Seoul is the capital of South Korea.</span></div>
+<div class="ex"><b>ko</b> <span class="tk">나</span><span class="tk">는</span><span class="tk fr">␣고<sub>2</sub></span><span class="tk fr">양<sub>2</sub></span><span class="tk">이</span><span class="tk">를</span><span class="tk fr">␣좋<sub>2</sub></span><span class="tk">아</span><span class="tk">한다</span><span class="tk">.</span> <span class="gl">13 chars → 13 tokens · I like cats.</span></div>
 <div class="ex"><b>km</b> <span class="tk fr">ភ<sub>2</sub></span><span class="tk fr">្ន<sub>2</sub></span><span class="tk fr">ំ<sub>2</sub></span><span class="tk fr">ព<sub>2</sub></span><span class="tk fr">េ<sub>2</sub></span><span class="tk fr">ញ<sub>2</sub></span><span class="tk fr">ជ<sub>2</sub></span><span class="tk fr">ារ<sub>2</sub></span><span class="tk fr">ាជ<sub>2</sub></span><span class="tk fr">ធ<sub>2</sub></span><span class="tk fr">ាន<sub>2</sub></span><span class="tk fr">ី<sub>2</sub></span><span class="tk fr">ន<sub>2</sub></span><span class="tk fr">ៃ<sub>2</sub></span><span class="tk fr">ក<sub>2</sub></span><span class="tk fr">ម<sub>2</sub></span><span class="tk fr">្ព<sub>2</sub></span><span class="tk fr">ុ<sub>2</sub></span><span class="tk fr">ជ<sub>2</sub></span><span class="tk">ា</span><span class="tk fr">។<sub>2</sub></span> <span class="gl">26 chars → 41 tokens · Phnom Penh is the capital of Cambodia.</span></div>
 <div class="ex"><b>te</b> <span class="tk fr">హ<sub>2</sub></span><span class="tk fr">ై<sub>2</sub></span><span class="tk fr">ద<sub>2</sub></span><span class="tk fr">ర<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">బ<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">ద<sub>2</sub></span><span class="tk fr">్<sub>2</sub></span><span class="tk fr">␣త<sub>2</sub></span><span class="tk fr">ె<sub>2</sub></span><span class="tk fr">ల<sub>2</sub></span><span class="tk fr">ం<sub>2</sub></span><span class="tk fr">గ<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">ణ<sub>2</sub></span><span class="tk fr">␣ర<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">జ<sub>2</sub></span><span class="tk fr">ధ<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">న<sub>2</sub></span><span class="tk fr">ి<sub>2</sub></span><span class="tk">.</span> <span class="gl">26 chars → 47 tokens · Hyderabad is the capital of Telangana.</span></div>
 
 - Kana and common kanji/hanzi are whole tokens, and zh also has multi-character word tokens (北京,
-  中国). Only rarer characters (猫, 喜欢) are split.
-- Split CJK characters still give varied pieces. About 21,000 CJK code points produce 392 distinct
+  中国). Other characters (猫, 喜欢) are split.
+- Korean also mixes whole tokens (서, 은, 의, 한다) with syllables split into byte pieces (울, 민,
+  국). Its samples contain 362 distinct fragment types and 345 effective token types, despite 51%
+  of tokens being byte fragments. Its low step-0 α (0.173) therefore extends the ja/zh comparison
+  to Hangul; fragmentation alone does not account for the difference from km/te.
+- Split Han characters (used in Chinese and Japanese) still give varied pieces. About 21,000 Han
+  code points produce 392 distinct
   fragment types in zh and 362 in ja. Khmer and Telugu each occupy a 128-code-point block, so almost
   every character starts with the same piece; their samples use 62–82 fragment types.
 - The quantity that separates the groups is the frequency-weighted diversity of tokens: 14–26
-  effective types for the eight byte-split scripts, 400–1,309 for the others, ja (496) and zh (578)
-  included. Over 16 languages, step-0 α has Spearman ρ = −0.82 with effective types and 0.76 with
+  effective types for the eight byte-split scripts, 57–1,401 for the others, including ja (496),
+  zh (578), and ko (345). Over 23 languages, step-0 α has Spearman ρ = −0.77 with effective types and 0.68 with
   byte-fragment share. A plausible mechanism: with few effective token types, many histories end in
   the same tokens, so the step-0 logit rows are more alike. This is not tested directly, and the step-0
   checkpoint is a single initialization.
@@ -326,24 +347,30 @@ tokenizer (orange = a character split into byte-fragment tokens; subscript = num
 
 ![Step-0 α against effective token types (left); trained α against Common Crawl share (right).](figures/main/fig5_token_diversity.png)
 
-Spearman correlations over the 16 languages (results/tables/tokenization_correlations.csv):
+Spearman correlations over the 23 languages (results/tables/tokenization_correlations.csv):
 
 | | effective types | byte fragments | Common Crawl share | Wikipedia articles |
 | --- | ---: | ---: | ---: | ---: |
-| step-0 α | −0.82 (p<0.001) | +0.76 (p=0.001) | +0.01 (p=0.98) | −0.09 (p=0.74) |
-| trained α | +0.13 (p=0.63) | −0.12 (p=0.65) | −0.24 (p=0.37) | −0.38 (p=0.15) |
-| gain (trained − step 0) | +0.81 (p<0.001) | −0.78 (p<0.001) | −0.00 (p=0.99) | +0.03 (p=0.91) |
+| step-0 α | −0.77 (p<0.001) | +0.68 (p<0.001) | −0.29 (p=0.188) | −0.30 (p=0.159) |
+| trained α | −0.30 (p=0.168) | +0.32 (p=0.140) | −0.62 (p=0.002) | −0.71 (p<0.001) |
+| gain (trained − step 0) | +0.68 (p<0.001) | −0.65 (p=0.001) | +0.07 (p=0.737) | +0.11 (p=0.631) |
 
-- Byte-split scripts gain only 0.07–0.15 from training; the others gain 0.17–0.39. Trained α ends in
-  a narrow band regardless of starting point.
-- Neither resource proxy is significantly related to trained α over these 16 languages. Resource
-  proxies for the ten added languages use the same sources as configs/languages.yaml.
-- yo has the highest trained α (0.566). It also starts highest outside the byte-split group (0.249;
-  tone-marked letters are split into bytes or single characters, 400 effective types) and gains a
-  typical +0.32. so (0.551) starts low (0.159) and gains the most (+0.39). The two high values thus
-  have different origins; neither is explained by the proxies measured here.
+- Byte-split scripts gain only 0.07–0.15 from training; the others gain 0.17–0.39. Training gains
+  differ by group, rather than applying a uniform shift.
+- Trained α correlates negatively with Common Crawl share (ρ = −0.62, p=0.002) and Wikipedia size
+  (ρ = −0.71, p<0.001) over 23 languages. The correlation is carried by the five large European
+  languages: en, fr, de, es, and ru have trained α 0.38–0.42, and every other language 0.48–0.57.
+  Without those five, the correlations are −0.25 (p=0.320) and −0.39 (p=0.106). ja and zh have
+  Common Crawl shares similar to fr and es (4–5%) but trained α 0.49 and 0.52. The five languages
+  also have the most bytes per token (3.3–4.1, versus at most 2.7 elsewhere), so data quantity and
+  how well the tokenizer fits them cannot be separated here. The p-values are exploratory, without
+  correction for multiple comparisons; resource proxies use the sources in configs/languages.yaml.
+- yo has the highest trained α (0.566). Its step-0 α is 0.249, below ar and el;
+  its tone-marked letters are split into bytes or single characters (400 effective types). It gains a
+  typical +0.32. so (0.551) starts low (0.159) and gains the most (+0.39). The two languages thus
+  reach high trained α from different step-0 levels.
 - Text redundancy, measured by the gzip ratio of the samples, behaves like token diversity (step-0
-  ρ = −0.81) and does not single out yo (0.47, like the other Latin-script languages).
+  ρ = −0.81, as strong as effective types) and does not single out yo (0.47, like the other Latin-script languages).
 
 Source: scripts/run_extra_langs.py (matrices), scripts/measure/tokenizer_stats.py (statistics),
 scripts/report/tokenization.py (tables and figures), scripts/report/tokenization_examples.py.
