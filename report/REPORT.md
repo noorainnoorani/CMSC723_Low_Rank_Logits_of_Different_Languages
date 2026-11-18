@@ -377,6 +377,21 @@ shape, beyond adding a common component or shrinking all variation.
 
 ### 3d. Token diversity before training; resources after?
 
+![Training-associated change in α against Common Crawl share for 23 languages.](figures/main/fig_training_delta_cc_n300.png)
+
+For OLMo-2 1B token windows at n=300, the difference between the trained and step-0
+five-seed medians has Spearman ρ = +0.07 (p=0.737; 23 languages) with Common Crawl
+share. This exploratory comparison does not establish a monotonic association. The share is a
+resource proxy, not a measure of the model's training exposure.
+
+![Training-associated change in raw and history-centered α at n=2000.](figures/main/fig_training_delta_cc_n2000.png)
+
+The n=2000 comparison pairs language and seed 0 across checkpoints within each protocol.
+For token windows, ρ = +0.37 for both raw and history-centered Δα; for character windows,
+ρ = +0.31 and +0.71, respectively (six languages; unadjusted p ≥ 0.11). These small-sample
+results are exploratory. Δα is a checkpoint comparison, not an additive isolation of training
+from tokenizer or input effects; the n=300 results use one untrained initialization.
+
 ![Step-0 α against effective token types.](figures/main/fig5_token_diversity.png)
 
 Spearman correlations over the 23 languages (results/tables/tokenization_correlations.csv):

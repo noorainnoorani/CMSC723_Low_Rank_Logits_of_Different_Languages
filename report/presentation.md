@@ -193,6 +193,64 @@ Append $z$ to $g$ and repeat. $h_*$ is the target; $h_i$ are unrelated basis his
 
 ---
 
+<!-- _class: language-overview -->
+
+<style scoped>
+section.language-overview { padding: 28px 48px; }
+section.language-overview h1 { margin-bottom: 8px; }
+.language-intro { font-size: 19px; margin: 0 0 12px; }
+.language-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.language-group { background: #f1f5fa; border-top: 4px solid #2464a0; border-radius: 6px; padding: 12px 18px; }
+.language-group h2 { font-size: 24px; line-height: 1.2; margin: 0 0 8px; }
+.language-group h3 { font-size: 19px; color: #a44927; margin: 10px 0 6px; }
+.language-group h4 { font-size: 15px; color: #2464a0; margin: 7px 0 1px; }
+.language-group p { font-size: 18px; line-height: 1.25; margin: 0; }
+.language-notes { font-size: 14px; line-height: 1.35; margin-top: 10px; }
+</style>
+
+# Languages in this deck: names and codes
+
+<p class="language-intro">25 languages across the main experiments, controls, and PolyMath. Script → resources → region.</p>
+
+<div class="language-columns">
+<div class="language-group">
+<h2>Latin · 9 languages</h2>
+<h3>Higher-resource · 4</h3>
+<h4>Europe / global</h4>
+<p>English (en), French (fr), German (de), Spanish (es)</p>
+<h3>Lower-resource · 5</h3>
+<h4>East Africa</h4>
+<p>Swahili (sw), Somali (so)</p>
+<h4>West Africa</h4>
+<p>Hausa (ha), Yoruba (yo)</p>
+<h4>Southern Africa</h4>
+<p>Zulu (zu)</p>
+</div>
+<div class="language-group">
+<h2>Non-Latin · 16 languages</h2>
+<h3>Higher-resource · 6</h3>
+<h4>East Asia</h4>
+<p>Chinese (zh), Japanese (ja), Korean (ko)</p>
+<h4>Europe / Eastern Europe &amp; North Asia</h4>
+<p>Greek (el) / Russian (ru)</p>
+<h4>West Asia / North Africa</h4>
+<p>Arabic (ar)</p>
+<h3>Lower-resource · 10</h3>
+<h4>South Asia</h4>
+<p>Bengali (bn), Telugu (te), Sinhala (si)</p>
+<h4>Southeast Asia</h4>
+<p>Khmer (km), Thai (th), Lao (lo), Burmese (my)</p>
+<h4>South Caucasus</h4>
+<p>Georgian (ka), Armenian (hy)</p>
+<h4>East Africa</h4>
+<p>Amharic (am)</p>
+</div>
+</div>
+
+<p class="language-notes">Latin / Non-Latin refers to the scripts used in these datasets. Non-Latin includes alphabets such as Greek and Cyrillic. Regions are approximate.<br>Lower-resource here = Common Crawl share &lt; 0.5% (CC-MAIN-2026-39; configs/languages.yaml), used only as a proxy.</p>
+
+---
+
 # Our experiments: configurations
 
 | Configuration | Values |
@@ -443,6 +501,7 @@ ul { font-size: 0.64em; margin-top: 8px; }
 
 # Result 3d: why ja, zh, and ko stay low at step 0
 
+<div class="ex"><b>en</b> <span class="tk">Tok</span><span class="tk">yo</span><span class="tk">␣is</span><span class="tk">␣the</span><span class="tk">␣capital</span><span class="tk">␣of</span><span class="tk">␣Japan</span><span class="tk">.</span> <span class="gl">30 chars → 8 tokens · English baseline.</span></div>
 <div class="ex"><b>ja</b> <span class="tk fr">東<sub>2</sub></span><span class="tk">京</span><span class="tk">は</span><span class="tk">日</span><span class="tk">本</span><span class="tk">の</span><span class="tk">首</span><span class="tk">都</span><span class="tk">で</span><span class="tk">あ</span><span class="tk">る</span><span class="tk">。</span> <span class="gl">12 chars → 13 tokens · Tokyo is the capital of Japan.</span></div>
 <div class="ex"><b>ja</b> <span class="tk">私</span><span class="tk">は</span><span class="tk fr">猫<sub>3</sub></span><span class="tk">が</span><span class="tk">好</span><span class="tk">き</span><span class="tk">です</span><span class="tk">。</span> <span class="gl">9 chars → 10 tokens · I like cats.</span></div>
 <div class="ex"><b>zh</b> <span class="tk">北京</span><span class="tk">是</span><span class="tk">中国</span><span class="tk">的</span><span class="tk">首</span><span class="tk">都</span><span class="tk">。</span> <span class="gl">9 chars → 7 tokens · Beijing is the capital of China.</span></div>
@@ -599,18 +658,49 @@ $$\mathrm{KL}_{ij}=\sum_{t=1}^{50}P_{ijt}\log\frac{P_{ijt}}{Q_{ijt}},\qquad \ove
 
 ---
 
+<style scoped>
+section { padding: 32px 48px; }
+h1 { margin-bottom: 12px; }
+ul { font-size: 0.78em; margin-top: 12px; }
+li { margin-top: 6px; }
+.small { font-size: 15px; line-height: 1.35; }
+</style>
+
 # Result 5: relationship with resource proxies
 
 <div class="figure">
 
-![height:300px](../results/figures/alpha_vs_resource_token-window_n2000.png)
+![height:320px](../results/figures/alpha_vs_resource_token-window_n2000.png)
 
 </div>
 
-<span class="small">**X-axis:** Common Crawl share (log scale; a resource proxy). **Y-axis:** raw α on the left, history-centered α on the right. Each labeled point is a language; shape identifies the OLMo-2 model. Qwen3 is omitted because its training-data language mix is not public.</span>
+<p class="small"><b>X:</b> Common Crawl share (log). <b>Left:</b> raw α. <b>Right:</b> history-centered α. Markers: OLMo-2 1B / 7B. Token windows · n=2000 · seed 0.</p>
 
-- Raw α tends to fall as Common Crawl share rises: ρ = −0.54 (1B) and −0.66 (7B), unadjusted p = 0.27 and 0.16; English is lowest in both.
-- Centered α shows no consistent trend (ρ = −0.03, −0.49). With six languages, **no monotonic relationship is established**; the proxy is Common Crawl overall, not OLMo's exact training mixture.
+- Raw α vs. Common Crawl: ρ = −0.54 (1B), −0.66 (7B); unadjusted p = 0.27, 0.16. English is lowest in both.
+- Centered α: ρ = −0.03 (1B), −0.49 (7B). With six languages, **no monotonic relationship is established**; Common Crawl is a resource proxy.
+
+---
+
+<style scoped>
+section { padding: 32px 48px; }
+h1 { margin-bottom: 12px; }
+ul { font-size: 0.78em; margin-top: 12px; }
+li { margin-top: 6px; }
+.small { font-size: 15px; line-height: 1.35; }
+</style>
+
+# Result 5: Common Crawl on a linear axis
+
+<div class="figure">
+
+![height:310px](../results/figures/alpha_vs_resource_token-window_n2000_linear.png)
+
+</div>
+
+- Same six languages, checkpoints, and α values as the preceding figure; **both Common Crawl axes are linear and start at zero**.
+- The large share of English is more visible; low-share languages cluster near zero. The rank correlations are unchanged.
+
+<span class="small">OLMo-2 1B / 7B · Wikipedia · token windows · $n=2000$ · seed 0. Left: raw α; right: history-centered α. Leader lines connect displaced labels to their exact points.</span>
 
 ---
 
@@ -807,9 +897,28 @@ section.result9 li { margin: 0.10em 0; }
 </div>
 
 - **Gain follows token diversity:** Δα vs effective types ρ = +0.68; byte-split scripts gain 0.07–0.15, others 0.17–0.39.
-- **Data amount does not explain gain:** Δα vs Common Crawl share ρ = +0.07 (p = 0.74); so/yo gain much with little data, English little with the most. Trained α does track CC share, but only via five large European languages.
-- **Caveat:** gain is mostly headroom; n=300, 5 text seeds, one checkpoint.
+- **No monotonic association detected:** Δα vs Common Crawl share ρ = +0.07 (p = 0.74); so/yo gain much with little data, English little with the most. Trained α does track CC share, but only via five large European languages.
+- **Caveat:** Δα does not isolate training from tokenizer or input effects; n=300, 5 text seeds, one untrained initialization.
 
 <span class="small">OLMo-2 1B · Wikipedia · n=300 · 5 seeds · 23 languages. Δα = trained − step-0 median; circles and squares labeled by language code. Cached summaries; exploratory.</span>
 
 <div class="source">Data: results/tables/tokenization.csv · correlations: results/tables/tokenization_correlations.csv · resource proxies: configs/languages.yaml</div>
+
+
+---
+
+# Training-associated change vs. Common Crawl share
+
+![height:380px](figures/main/fig_training_delta_cc_n300.png)
+
+- OLMo-2 1B, token windows, n=300: difference of trained and step-0 five-seed medians; 23 languages.
+- Spearman ρ = +0.07 (p = 0.737); Common Crawl share is a resource proxy.
+
+---
+
+# Training-associated change at n=2000
+
+![height:400px](figures/main/fig_training_delta_cc_n2000.png)
+
+- OLMo-2 1B, six languages, seed 0; checkpoint rows matched by language and protocol.
+- Correlations are exploratory; Δα does not isolate input or tokenizer effects.
