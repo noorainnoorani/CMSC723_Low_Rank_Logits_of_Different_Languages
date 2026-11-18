@@ -461,21 +461,63 @@ ul { font-size: 0.64em; margin-top: 8px; }
 ---
 
 <style scoped>
+table { font-size: 0.85em; }
+ul { font-size: 0.75em; }
+.small { font-size: 16px; line-height: 1.35; }
+</style>
+
+# Result 3d: splitting can repeat the same fragment
+
+| Character | UTF-8 bytes | Token IDs |
+| --- | --- | --- |
+| క | `e0 b0 95` | `[32405, 243]` |
+| గ | `e0 b0 97` | `[32405, 245]` |
+| త | `e0 b0 a4` | `[32405, 97]` |
+| న | `e0 b0 a8` | `[32405, 101]` |
+
+- **Different characters, the same prefix:** token **32405** encodes the shared bytes `e0 b0`.
+- In this example, **4 of 8 tokens are identical**. The second token preserves each character's identity.
+- ja/zh/ko have 362–392 distinct fragment types in the samples; km/te have 62–82. **Splitting alone does not imply low diversity.**
+
+<span class="small">Actual OLMo-2 encodings of isolated characters; BPE merges can change with context. The 4/8 fraction describes this example, not the full Telugu corpus. Source: scripts/report/tokenization_examples.py.</span>
+
+---
+
+<style scoped>
+ul { font-size: 0.78em; }
+.small { font-size: 16px; line-height: 1.35; }
+</style>
+
+# Result 3d: a common fragment does not prove low rank
+
+A toy mean-pooling encoder gives
+
+$$z_i=\tfrac12(e_{\mathrm{shared}}+e_i),\qquad
+z_i-\bar z=\tfrac12(e_i-\bar e).$$
+
+- The common fragment can make raw representations more similar, but **centering leaves the same variation directions**, scaled by 1/2.
+- Likewise, $L=\mathbf1 b^\top+\varepsilon Z$ gives $PL=\varepsilon PZ$: rescaling alone changes neither centered rank nor spectral shape.
+- **Mechanism to test:** does the actual model lose independent variation directions, rather than merely shrink all variation?
+
+<span class="small">BPE is reversible. Token-frequency concentration is observed; its causal effect on the logit spectrum is a hypothesis. Here P subtracts the mean across histories.</span>
+
+---
+
+<style scoped>
 ul { font-size: 0.7em; }
 </style>
 
-# Result 3e: token diversity before training; resources after?
+# Result 3e: token diversity before training
 
 <div class="figure">
 
-![height:270px](figures/main/fig5_token_diversity.png)
+![height:325px](figures/main/fig5_token_diversity.png)
 
 </div>
 
-<span class="small">Median of seeds 0–4; OLMo-2 1B, token windows, $n=300$. Black = main six. Common Crawl: CC-MAIN-2026-39.</span>
+<span class="small">Median of seeds 0–4; OLMo-2 1B, token windows, $n=300$. Black = main six.</span>
 
-- **Step 0** follows token diversity (left), and so does the training gain: byte-split scripts gain 0.07–0.15, the others 0.17–0.39 (ρ = +0.68).
-- **Trained α vs. resources** (23 languages): ρ = −0.62 with Common Crawl (p=0.002), −0.71 with Wikipedia (p<0.001). Carried by en/fr/de/es/ru (0.38–0.42); without them, ρ = −0.25 and −0.39 (n.s.). ja/zh have CC shares like fr/es but α 0.49/0.52.
+- **Step 0** correlates with token diversity, and so does the training gain: byte-split scripts gain 0.07–0.15, the others 0.17–0.39 (ρ = +0.68).
 - **yo** starts high (step 0: 0.25; tone-marked letters are split) and gains a typical +0.32; **so** starts low (0.16) and gains the most (+0.39).
 ---
 

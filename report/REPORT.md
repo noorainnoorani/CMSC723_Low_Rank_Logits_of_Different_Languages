@@ -27,7 +27,7 @@ The completed results revise the pilot interpretation:
    character and token controls. With seventeen added languages (§3b), every language whose OLMo-2
    tokens are roughly 90% or more byte fragments has step-0 α 0.37–0.42 and every other language
    0.14–0.29; after training the split disappears. ja, zh, and ko, though partly fragmented, stay low
-   because their tokens remain diverse; the effective number of token types tracks step-0 α better
+   alongside relatively diverse token distributions; the effective number of token types tracks step-0 α better
    than the byte-fragment share (§3c). This is consistent with tokenizer/input structure driving the step-0 effect; it does not
    identify a tokenizer-only causal effect.
 3. **There is no general monotone resource-to-rank law in this grid.** Raw α, centered α, effective
@@ -326,7 +326,7 @@ ja, zh, and ko have 38%, 52%, and 51% byte fragments, respectively, but step-0 �
 <div class="ex"><b>km</b> <span class="tk fr">ភ<sub>2</sub></span><span class="tk fr">្ន<sub>2</sub></span><span class="tk fr">ំ<sub>2</sub></span><span class="tk fr">ព<sub>2</sub></span><span class="tk fr">េ<sub>2</sub></span><span class="tk fr">ញ<sub>2</sub></span><span class="tk fr">ជ<sub>2</sub></span><span class="tk fr">ារ<sub>2</sub></span><span class="tk fr">ាជ<sub>2</sub></span><span class="tk fr">ធ<sub>2</sub></span><span class="tk fr">ាន<sub>2</sub></span><span class="tk fr">ី<sub>2</sub></span><span class="tk fr">ន<sub>2</sub></span><span class="tk fr">ៃ<sub>2</sub></span><span class="tk fr">ក<sub>2</sub></span><span class="tk fr">ម<sub>2</sub></span><span class="tk fr">្ព<sub>2</sub></span><span class="tk fr">ុ<sub>2</sub></span><span class="tk fr">ជ<sub>2</sub></span><span class="tk">ា</span><span class="tk fr">។<sub>2</sub></span> <span class="gl">26 chars → 41 tokens · Phnom Penh is the capital of Cambodia.</span></div>
 <div class="ex"><b>te</b> <span class="tk fr">హ<sub>2</sub></span><span class="tk fr">ై<sub>2</sub></span><span class="tk fr">ద<sub>2</sub></span><span class="tk fr">ర<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">బ<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">ద<sub>2</sub></span><span class="tk fr">్<sub>2</sub></span><span class="tk fr">␣త<sub>2</sub></span><span class="tk fr">ె<sub>2</sub></span><span class="tk fr">ల<sub>2</sub></span><span class="tk fr">ం<sub>2</sub></span><span class="tk fr">గ<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">ణ<sub>2</sub></span><span class="tk fr">␣ర<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">జ<sub>2</sub></span><span class="tk fr">ధ<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">న<sub>2</sub></span><span class="tk fr">ి<sub>2</sub></span><span class="tk">.</span> <span class="gl">26 chars → 47 tokens · Hyderabad is the capital of Telangana.</span></div>
 
-- Kana and common kanji/hanzi are whole tokens, and zh also has multi-character word tokens (北京,
+- In these examples, kana and common kanji/hanzi are whole tokens, and zh also has multi-character word tokens (北京,
   中国). Other characters (猫, 喜欢) are split.
 - Korean also mixes whole tokens (서, 은, 의, 한다) with syllables split into byte pieces (울, 민,
   국). Its samples contain 362 distinct fragment types and 345 effective token types, despite 51%
@@ -339,13 +339,45 @@ ja, zh, and ko have 38%, 52%, and 51% byte fragments, respectively, but step-0 �
 - The quantity that separates the groups is the frequency-weighted diversity of tokens: 14–26
   effective types for the eight byte-split scripts, 57–1,401 for the others, including ja (496),
   zh (578), and ko (345). Over 23 languages, step-0 α has Spearman ρ = −0.77 with effective types and 0.68 with
-  byte-fragment share. A plausible mechanism: with few effective token types, many histories end in
-  the same tokens, so the step-0 logit rows are more alike. This is not tested directly, and the step-0
-  checkpoint is a single initialization.
+  byte-fragment share. This is an association, not a proof that token concentration causes the
+  spectral difference; the step-0 checkpoint is a single initialization.
+
+**Why splitting can concentrate the token distribution.** Splitting alone is not sufficient. Different
+characters can share the same UTF-8 byte prefix, which becomes a repeated token when the tokenizer
+does not merge the whole character. The OLMo-2 tokenizer encodes these isolated Telugu characters as follows:
+
+| Character | UTF-8 bytes | Token IDs |
+| --- | --- | --- |
+| క | `e0 b0 95` | `[32405, 243]` |
+| గ | `e0 b0 97` | `[32405, 245]` |
+| త | `e0 b0 a4` | `[32405, 97]` |
+| న | `e0 b0 a8` | `[32405, 101]` |
+
+The common first two bytes, `e0 b0`, are token ID **32405**. Across these four isolated encodings,
+four of the eight tokens are identical; the other token still distinguishes each character.
+This illustrates how different characters can contribute the same fragment repeatedly. It is not
+a claim that exactly half of all Telugu tokens are this fragment; BPE merges also depend on context.
+The ja/zh/ko samples contain 362–392 distinct fragment types, compared with 62–82 for km/te, so
+fragmentation need not imply the same degree of token concentration. These encodings are generated by
+scripts/report/tokenization_examples.py and saved in results/tables/tokenization_shared_fragments.md.
+
+**What this does not prove.** BPE is reversible: complete token sequences retain the character
+differences. Under a toy mean-pooling encoder, a shared fragment gives
+
+$$z_i=\tfrac12(e_{\mathrm{shared}}+e_i),\qquad
+z_i-\bar z=\tfrac12(e_i-\bar e).$$
+
+The common component disappears on centering, leaving a uniform rescaling. This can reduce the
+magnitude of between-input variation without reducing its rank or changing its normalized singular
+spectrum. Likewise, a logit matrix $L=\mathbf1 b^\top+\varepsilon Z$ satisfies
+$PL=\varepsilon PZ$, where $P=I-\mathbf1\mathbf1^\top/n$: changing $\varepsilon>0$ alone does not
+change the centered spectral shape or centered fitted α. Establishing the proposed mechanism requires showing
+that repeated fragments reduce independent variation directions or change the actual model's spectral
+shape, beyond adding a common component or shrinking all variation.
 
 ### 3d. Token diversity before training; resources after?
 
-![Step-0 α against effective token types (left); trained α against Common Crawl share (right).](figures/main/fig5_token_diversity.png)
+![Step-0 α against effective token types.](figures/main/fig5_token_diversity.png)
 
 Spearman correlations over the 23 languages (results/tables/tokenization_correlations.csv):
 

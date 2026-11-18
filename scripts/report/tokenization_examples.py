@@ -3,6 +3,8 @@
 Writes an HTML snippet for the slides (results/tables/tokenization_examples.html). Each box is one token,
 except an orange box, which is one or more characters split across several byte-fragment tokens (the
 subscript is the token count).
+Also writes tokenization_shared_fragments.md with isolated Telugu characters, their UTF-8 bytes,
+and token IDs, to show which byte fragment is shared across different characters.
 """
 from transformers import AutoTokenizer
 
@@ -45,3 +47,10 @@ for lang, text, gloss in EXAMPLES:
 
 (TABLES / "tokenization_examples.html").write_text("\n".join(lines) + "\n")
 print("\n".join(lines))
+
+fragments = ["| Character | UTF-8 bytes | Token IDs |",
+             "| --- | --- | --- |"]
+for char in ["క", "గ", "త", "న"]:
+    ids = tok(char, add_special_tokens=False)["input_ids"]
+    fragments.append(f"| {char} | `{char.encode('utf-8').hex(' ')}` | `{ids}` |")
+(TABLES / "tokenization_shared_fragments.md").write_text("\n".join(fragments) + "\n")

@@ -15,7 +15,7 @@ Outputs
   results/tables/tokenization_correlations.csv    Spearman rho of alpha against each per-language quantity
   results/tables/tokenization.md                  table for the slides and REPORT.md
   report/figures/main/fig5_tokenization.png       fragmentation and alpha by language
-  report/figures/main/fig5_token_diversity.png    step-0 alpha vs. effective token types; trained alpha vs. CC share
+  report/figures/main/fig5_token_diversity.png    step-0 alpha vs. effective token types
 """
 import json
 from itertools import chain
@@ -120,17 +120,17 @@ for lang, r in table.iterrows():
               f"| {r.step0_median:.2f} | {r.trained_median:.2f} |")
 (TABLES / "tokenization.md").write_text("\n".join(md) + "\n")
 
-# Step-0 alpha against effective token types; trained alpha against Common Crawl share.
-fig, axes = plt.subplots(1, 2, figsize=(10, 4.2))
-for ax, x, y, xlabel, ylabel in [
-        (axes[0], "effective_token_types", "step0_median", "effective token types (2^entropy, log)", "α at step 0"),
-        (axes[1], "cc_share_pct", "trained_median", "Common Crawl share, % (log)", "α trained")]:
-    ax.scatter(table[x], table[y], color=[INK if g else MUTED for g in table.in_grid], s=22, zorder=3)
-    for lang, r in table.iterrows():
-        ax.annotate(lang, (r[x], r[y]), xytext=(4, 2), textcoords="offset points", fontsize=8)
-    c = corr[(corr.alpha == y) & (corr.quantity == x) & (corr.languages == "all")].iloc[0]
-    ax.set_xscale("log"); ax.set_xlabel(xlabel); ax.set_ylabel(ylabel)
-    pv = "p < 0.001" if c.p < 0.001 else f"p = {c.p:.3f}"
-    ax.set_title(f"Spearman ρ = {c.spearman:+.2f} ({pv}, {c.n} languages)", fontsize=10)
+# Step-0 alpha against effective token types.
+fig, ax = plt.subplots(figsize=(6.5, 4.8))
+x, y = "effective_token_types", "step0_median"
+ax.scatter(table[x], table[y], color=[INK if g else MUTED for g in table.in_grid], s=26, zorder=3)
+for lang, r in table.iterrows():
+    ax.annotate(lang, (r[x], r[y]), xytext=(4, 2), textcoords="offset points", fontsize=8)
+c = corr[(corr.alpha == y) & (corr.quantity == x) & (corr.languages == "all")].iloc[0]
+ax.set_xscale("log")
+ax.set_xlabel("effective token types (2^entropy, log)")
+ax.set_ylabel("α at step 0")
+pv = "p < 0.001" if c.p < 0.001 else f"p = {c.p:.3f}"
+ax.set_title(f"Spearman ρ = {c.spearman:+.2f} ({pv}, {c.n} languages)", fontsize=10)
 fig.tight_layout()
 fig.savefig(MAIN_FIGS / "fig5_token_diversity.png", dpi=150)
