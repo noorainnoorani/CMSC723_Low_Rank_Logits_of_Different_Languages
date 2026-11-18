@@ -26,7 +26,7 @@ The completed results revise the pilot interpretation:
    languages already have large α in the untrained OLMo checkpoint, at n=2000 and under both
    character and token controls. With fourteen added languages (§3b), every language whose OLMo-2
    tokens are roughly 90% or more byte fragments has step-0 α 0.37–0.42 and every other language
-   0.14–0.29; after training the split disappears. ja and zh, though partly fragmented, stay low
+   0.14–0.29; after training the split disappears. ja, zh, and ko, though partly fragmented, stay low
    because their tokens remain diverse; the effective number of token types tracks step-0 α best
    (§3c). This is consistent with tokenizer/input structure driving the step-0 effect; it does not
    identify a tokenizer-only causal effect.
@@ -307,20 +307,26 @@ sampling seeds 0–4 for every language and checkpoint.
   yo (0.566) and so (0.551) remain above every seed of the other languages, but this ordering does
   not follow fragmentation.
 
-### 3c. Why ja and zh stay low at step 0
+### 3c. Why ja, zh, and ko stay low at step 0
 
-ja and zh have 38–52% byte fragments but step-0 α of 0.17 and 0.14. Example sentences under the OLMo-2
-tokenizer (orange = a character split into byte-fragment tokens; subscript = number of tokens):
+ja, zh, and ko have 38%, 52%, and 51% byte fragments, respectively, but step-0 α of
+0.166, 0.145, and 0.173. Example sentences under the OLMo-2 tokenizer (orange = a character split into byte-fragment tokens; subscript = number of tokens):
 
 <div class="ex"><b>ja</b> <span class="tk fr">東<sub>2</sub></span><span class="tk">京</span><span class="tk">は</span><span class="tk">日</span><span class="tk">本</span><span class="tk">の</span><span class="tk">首</span><span class="tk">都</span><span class="tk">で</span><span class="tk">あ</span><span class="tk">る</span><span class="tk">。</span> <span class="gl">12 chars → 13 tokens · Tokyo is the capital of Japan.</span></div>
 <div class="ex"><b>ja</b> <span class="tk">私</span><span class="tk">は</span><span class="tk fr">猫<sub>3</sub></span><span class="tk">が</span><span class="tk">好</span><span class="tk">き</span><span class="tk">です</span><span class="tk">。</span> <span class="gl">9 chars → 10 tokens · I like cats.</span></div>
 <div class="ex"><b>zh</b> <span class="tk">北京</span><span class="tk">是</span><span class="tk">中国</span><span class="tk">的</span><span class="tk">首</span><span class="tk">都</span><span class="tk">。</span> <span class="gl">9 chars → 7 tokens · Beijing is the capital of China.</span></div>
 <div class="ex"><b>zh</b> <span class="tk">我</span><span class="tk fr">喜<sub>2</sub></span><span class="tk fr">欢<sub>2</sub></span><span class="tk fr">猫<sub>3</sub></span><span class="tk">。</span> <span class="gl">5 chars → 9 tokens · I like cats.</span></div>
+<div class="ex"><b>ko</b> <span class="tk">서</span><span class="tk fr">울<sub>2</sub></span><span class="tk">은</span><span class="tk">␣대</span><span class="tk">한</span><span class="tk fr">민<sub>2</sub></span><span class="tk fr">국<sub>2</sub></span><span class="tk">의</span><span class="tk">␣수</span><span class="tk">도</span><span class="tk">다</span><span class="tk">.</span> <span class="gl">14 chars → 15 tokens · Seoul is the capital of South Korea.</span></div>
+<div class="ex"><b>ko</b> <span class="tk">나</span><span class="tk">는</span><span class="tk fr">␣고<sub>2</sub></span><span class="tk fr">양<sub>2</sub></span><span class="tk">이</span><span class="tk">를</span><span class="tk fr">␣좋<sub>2</sub></span><span class="tk">아</span><span class="tk">한다</span><span class="tk">.</span> <span class="gl">13 chars → 13 tokens · I like cats.</span></div>
 <div class="ex"><b>km</b> <span class="tk fr">ភ<sub>2</sub></span><span class="tk fr">្ន<sub>2</sub></span><span class="tk fr">ំ<sub>2</sub></span><span class="tk fr">ព<sub>2</sub></span><span class="tk fr">េ<sub>2</sub></span><span class="tk fr">ញ<sub>2</sub></span><span class="tk fr">ជ<sub>2</sub></span><span class="tk fr">ារ<sub>2</sub></span><span class="tk fr">ាជ<sub>2</sub></span><span class="tk fr">ធ<sub>2</sub></span><span class="tk fr">ាន<sub>2</sub></span><span class="tk fr">ី<sub>2</sub></span><span class="tk fr">ន<sub>2</sub></span><span class="tk fr">ៃ<sub>2</sub></span><span class="tk fr">ក<sub>2</sub></span><span class="tk fr">ម<sub>2</sub></span><span class="tk fr">្ព<sub>2</sub></span><span class="tk fr">ុ<sub>2</sub></span><span class="tk fr">ជ<sub>2</sub></span><span class="tk">ា</span><span class="tk fr">។<sub>2</sub></span> <span class="gl">26 chars → 41 tokens · Phnom Penh is the capital of Cambodia.</span></div>
 <div class="ex"><b>te</b> <span class="tk fr">హ<sub>2</sub></span><span class="tk fr">ై<sub>2</sub></span><span class="tk fr">ద<sub>2</sub></span><span class="tk fr">ర<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">బ<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">ద<sub>2</sub></span><span class="tk fr">్<sub>2</sub></span><span class="tk fr">␣త<sub>2</sub></span><span class="tk fr">ె<sub>2</sub></span><span class="tk fr">ల<sub>2</sub></span><span class="tk fr">ం<sub>2</sub></span><span class="tk fr">గ<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">ణ<sub>2</sub></span><span class="tk fr">␣ర<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">జ<sub>2</sub></span><span class="tk fr">ధ<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">న<sub>2</sub></span><span class="tk fr">ి<sub>2</sub></span><span class="tk">.</span> <span class="gl">26 chars → 47 tokens · Hyderabad is the capital of Telangana.</span></div>
 
 - Kana and common kanji/hanzi are whole tokens, and zh also has multi-character word tokens (北京,
-  中国). Only rarer characters (猫, 喜欢) are split.
+  中国). Other characters (猫, 喜欢) are split.
+- Korean also mixes whole tokens (서, 은, 의, 한다) with syllables split into byte pieces (울, 민,
+  국). Its samples contain 362 distinct fragment types and 345 effective token types, despite 51%
+  of tokens being byte fragments. Its low step-0 α (0.173) therefore extends the ja/zh comparison
+  to Hangul; fragmentation alone does not account for the difference from km/te.
 - Split Han characters (used in Chinese and Japanese) still give varied pieces. About 21,000 Han
   code points produce 392 distinct
   fragment types in zh and 362 in ja. Khmer and Telugu each occupy a 128-code-point block, so almost

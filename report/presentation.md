@@ -429,26 +429,28 @@ th, td { padding: 3px 8px; }
 ---
 
 <style scoped>
-.ex { font-size: 0.64em; margin: 3px 0; line-height: 1.55; }
+.ex { font-size: 0.60em; margin: 3px 0; line-height: 1.45; }
 .tk { display: inline-block; border: 1px solid #9aa7b8; border-radius: 3px; padding: 0 3px; margin: 1px; background: #fff; }
 .fr { background: #f6d2b8; border-color: #c9773f; }
 .fr sub { font-size: 0.6em; color: #a44927; }
 .gl { color: #5a6b80; font-size: 0.85em; }
-ul { font-size: 0.7em; margin-top: 8px; }
+ul { font-size: 0.64em; margin-top: 8px; }
 </style>
 
-# Result 3d: why ja and zh stay low at step 0
+# Result 3d: why ja, zh, and ko stay low at step 0
 
 <div class="ex"><b>ja</b> <span class="tk fr">東<sub>2</sub></span><span class="tk">京</span><span class="tk">は</span><span class="tk">日</span><span class="tk">本</span><span class="tk">の</span><span class="tk">首</span><span class="tk">都</span><span class="tk">で</span><span class="tk">あ</span><span class="tk">る</span><span class="tk">。</span> <span class="gl">12 chars → 13 tokens · Tokyo is the capital of Japan.</span></div>
 <div class="ex"><b>ja</b> <span class="tk">私</span><span class="tk">は</span><span class="tk fr">猫<sub>3</sub></span><span class="tk">が</span><span class="tk">好</span><span class="tk">き</span><span class="tk">です</span><span class="tk">。</span> <span class="gl">9 chars → 10 tokens · I like cats.</span></div>
 <div class="ex"><b>zh</b> <span class="tk">北京</span><span class="tk">是</span><span class="tk">中国</span><span class="tk">的</span><span class="tk">首</span><span class="tk">都</span><span class="tk">。</span> <span class="gl">9 chars → 7 tokens · Beijing is the capital of China.</span></div>
 <div class="ex"><b>zh</b> <span class="tk">我</span><span class="tk fr">喜<sub>2</sub></span><span class="tk fr">欢<sub>2</sub></span><span class="tk fr">猫<sub>3</sub></span><span class="tk">。</span> <span class="gl">5 chars → 9 tokens · I like cats.</span></div>
+<div class="ex"><b>ko</b> <span class="tk">서</span><span class="tk fr">울<sub>2</sub></span><span class="tk">은</span><span class="tk">␣대</span><span class="tk">한</span><span class="tk fr">민<sub>2</sub></span><span class="tk fr">국<sub>2</sub></span><span class="tk">의</span><span class="tk">␣수</span><span class="tk">도</span><span class="tk">다</span><span class="tk">.</span> <span class="gl">14 chars → 15 tokens · Seoul is the capital of South Korea.</span></div>
+<div class="ex"><b>ko</b> <span class="tk">나</span><span class="tk">는</span><span class="tk fr">␣고<sub>2</sub></span><span class="tk fr">양<sub>2</sub></span><span class="tk">이</span><span class="tk">를</span><span class="tk fr">␣좋<sub>2</sub></span><span class="tk">아</span><span class="tk">한다</span><span class="tk">.</span> <span class="gl">13 chars → 13 tokens · I like cats.</span></div>
 <div class="ex"><b>km</b> <span class="tk fr">ភ<sub>2</sub></span><span class="tk fr">្ន<sub>2</sub></span><span class="tk fr">ំ<sub>2</sub></span><span class="tk fr">ព<sub>2</sub></span><span class="tk fr">េ<sub>2</sub></span><span class="tk fr">ញ<sub>2</sub></span><span class="tk fr">ជ<sub>2</sub></span><span class="tk fr">ារ<sub>2</sub></span><span class="tk fr">ាជ<sub>2</sub></span><span class="tk fr">ធ<sub>2</sub></span><span class="tk fr">ាន<sub>2</sub></span><span class="tk fr">ី<sub>2</sub></span><span class="tk fr">ន<sub>2</sub></span><span class="tk fr">ៃ<sub>2</sub></span><span class="tk fr">ក<sub>2</sub></span><span class="tk fr">ម<sub>2</sub></span><span class="tk fr">្ព<sub>2</sub></span><span class="tk fr">ុ<sub>2</sub></span><span class="tk fr">ជ<sub>2</sub></span><span class="tk">ា</span><span class="tk fr">។<sub>2</sub></span> <span class="gl">26 chars → 41 tokens · Phnom Penh is the capital of Cambodia.</span></div>
 <div class="ex"><b>te</b> <span class="tk fr">హ<sub>2</sub></span><span class="tk fr">ై<sub>2</sub></span><span class="tk fr">ద<sub>2</sub></span><span class="tk fr">ర<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">బ<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">ద<sub>2</sub></span><span class="tk fr">్<sub>2</sub></span><span class="tk fr">␣త<sub>2</sub></span><span class="tk fr">ె<sub>2</sub></span><span class="tk fr">ల<sub>2</sub></span><span class="tk fr">ం<sub>2</sub></span><span class="tk fr">గ<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">ణ<sub>2</sub></span><span class="tk fr">␣ర<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">జ<sub>2</sub></span><span class="tk fr">ధ<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">న<sub>2</sub></span><span class="tk fr">ి<sub>2</sub></span><span class="tk">.</span> <span class="gl">26 chars → 47 tokens · Hyderabad is the capital of Telangana.</span></div>
 
-- **Kana and common kanji/hanzi are whole tokens;** zh also has word tokens (北京, 中国). Only rarer characters (猫, 喜欢) are split.
-- **Split Han characters (Chinese/Japanese) still give varied pieces:** about 21,000 Han code points → 392 fragment types in zh. Khmer and Telugu have 128 code points each, so nearly every character starts with the same piece (`áŀ`, `à°`).
-- Step-0 α tracks the **effective number of token types** (Result 3c): 14–26 for the eight byte-split scripts, 57–1,309 for the others, including ja (496), zh (578), and ko (345).
+- **Whole tokens coexist with byte splits:** ja/zh retain kana, kanji, and word tokens. ko retains 서, 은, 의, 한다 alongside split syllables 울, 민, 국.
+- **Fragments remain diverse:** zh has 392 distinct fragment types; ja and ko each have 362, compared with 62–82 in km/te.
+- **Token diversity fits the contrast:** ja/zh/ko have 496/578/345 effective types, versus 20–26 in te/km. ko has 51% byte fragments but step-0 α = **0.173**. The mechanism remains a hypothesis.
 
 <span class="small">OLMo-2 tokenizer. White box = one token; orange box = character(s) split into byte-fragment tokens (subscript = number of tokens). Source: scripts/report/tokenization_examples.py.</span>
 
