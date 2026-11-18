@@ -382,20 +382,20 @@ ul { font-size: 0.8em; }
 
 <div class="figure">
 
-![height:285px](figures/main/fig5_tokenization.png)
+![height:250px](figures/main/fig5_tokenization.png)
 
 </div>
 
-<span class="small">**Top:** OLMo-2 byte-fragment share. **Bottom:** raw α, trained (black) vs. step 0 (gray). OLMo-2 1B, 12–48-token windows, $n=300$, bf16. "(main)" = the six main languages. Points: median of sampling seeds 0–4; bars: min–max.</span>
+<span class="small">**Top:** byte fragments. **Bottom:** α, trained (black) vs. step 0 (gray). OLMo-2 1B, 12–48 tokens, $n=300$, bf16. Median of sampling seeds 0–4; bars: min–max.</span>
 
-- Added: so, zu, ha, yo (Latin) and ka, hy, lo, my, si, am (scripts OLMo-2 splits into bytes).
-- **Step 0:** every language with ≥ 90% byte fragments has α 0.37–0.42; every other has 0.14–0.25, including ja and zh (Result 3d). No seed crosses between the groups.
-- **Trained:** the split disappears (0.48–0.57; en 0.38).
+- Four script controls added (20 languages total): **ko (Hangul): 0.173, ar (Arabic): 0.254, el (Greek): 0.289, ru (Cyrillic): 0.166** at step 0.
+- **Step 0:** eight languages with ≈90–98% byte fragments have α 0.37–0.42; the other twelve have 0.14–0.29.
+- **Trained:** the split disappears (0.48–0.57; en 0.38, ru 0.41). Sampling seeds change texts; the untrained initialization is fixed.
 
 ---
 
 <style scoped>
-table { font-size: 0.56em; line-height: 1.1; }
+table { font-size: 0.46em; line-height: 1.1; }
 th, td { padding: 3px 8px; }
 </style>
 
@@ -407,9 +407,13 @@ th, td { padding: 3px 8px; }
 | zu | Latin | 0% | 3,103 | 763 | 0.15 | 0.50 |
 | **en** | Latin | 0% | 5,136 | 1,309 | 0.22 | 0.38 |
 | so | Latin | 1% | 3,159 | 684 | 0.16 | 0.55 |
+| ru | Cyrillic | 2% | 1,373 | 357 | 0.17 | 0.41 |
 | ha | Latin | 2% | 2,875 | 577 | 0.18 | 0.48 |
+| ar | Arabic | 3% | 652 | 86 | 0.25 | 0.48 |
 | yo | Latin (diacritics) | 11% | 3,353 | 400 | 0.25 | 0.57 |
+| el | Greek | 17% | 647 | 57 | 0.29 | 0.49 |
 | **ja** | Kana + Kanji | 38% | 2,136 | 496 | 0.17 | 0.49 |
+| ko | Hangul | 51% | 1,827 | 345 | 0.17 | 0.48 |
 | **zh** | Hanzi | 52% | 2,750 | 578 | 0.14 | 0.52 |
 | ka | Georgian | 90% | 1,018 | 14 | 0.41 | 0.52 |
 | hy | Armenian | 91% | 810 | 17 | 0.41 | 0.48 |
@@ -443,8 +447,8 @@ ul { font-size: 0.7em; margin-top: 8px; }
 <div class="ex"><b>te</b> <span class="tk fr">హ<sub>2</sub></span><span class="tk fr">ై<sub>2</sub></span><span class="tk fr">ద<sub>2</sub></span><span class="tk fr">ర<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">బ<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">ద<sub>2</sub></span><span class="tk fr">్<sub>2</sub></span><span class="tk fr">␣త<sub>2</sub></span><span class="tk fr">ె<sub>2</sub></span><span class="tk fr">ల<sub>2</sub></span><span class="tk fr">ం<sub>2</sub></span><span class="tk fr">గ<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">ణ<sub>2</sub></span><span class="tk fr">␣ర<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">జ<sub>2</sub></span><span class="tk fr">ధ<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">న<sub>2</sub></span><span class="tk fr">ి<sub>2</sub></span><span class="tk">.</span> <span class="gl">26 chars → 47 tokens · Hyderabad is the capital of Telangana.</span></div>
 
 - **Kana and common kanji/hanzi are whole tokens;** zh also has word tokens (北京, 中国). Only rarer characters (猫, 喜欢) are split.
-- **Split CJK characters still give varied pieces:** about 21,000 CJK code points → 392 fragment types in zh. Khmer and Telugu have 128 code points each, so nearly every character starts with the same piece (`áŀ`, `à°`).
-- Step-0 α tracks the **effective number of token types** (Result 3c): 14–26 for the eight byte-split scripts, 400–1,309 for the others, ja (496) and zh (578) included.
+- **Split Han characters (Chinese/Japanese) still give varied pieces:** about 21,000 Han code points → 392 fragment types in zh. Khmer and Telugu have 128 code points each, so nearly every character starts with the same piece (`áŀ`, `à°`).
+- Step-0 α tracks the **effective number of token types** (Result 3c): 14–26 for the eight byte-split scripts, 57–1,309 for the others, including ja (496), zh (578), and ko (345).
 
 <span class="small">OLMo-2 tokenizer. White box = one token; orange box = character(s) split into byte-fragment tokens (subscript = number of tokens). Source: scripts/report/tokenization_examples.py.</span>
 
@@ -464,8 +468,8 @@ ul { font-size: 0.7em; }
 
 <span class="small">Median of seeds 0–4; OLMo-2 1B, token windows, $n=300$. Black = main six. Common Crawl: CC-MAIN-2026-39.</span>
 
-- **Step 0** follows token diversity (left), and so does the training gain: byte-split scripts gain 0.07–0.15, the others 0.17–0.39 (ρ = +0.81).
-- **Trained α vs. resources** (right): ρ = −0.24 with Common Crawl share, −0.38 with Wikipedia size; neither significant over 16 languages.
+- **Step 0** follows token diversity (left), and so does the training gain: byte-split scripts gain 0.07–0.15, the others 0.17–0.39 (ρ = +0.84).
+- **Trained α vs. resources** (20 languages): ρ = −0.45 with Common Crawl (p=0.045), −0.56 with Wikipedia (p=0.011). Exploratory, uncorrected; without en, Common Crawl p=0.128.
 - **yo** starts high (step 0: 0.25; tone-marked letters are split) and gains a typical +0.32; **so** starts low (0.16) and gains the most (+0.39).
 ---
 

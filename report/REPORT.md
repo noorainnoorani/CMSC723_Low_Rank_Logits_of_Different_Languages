@@ -24,9 +24,9 @@ The completed results revise the pilot interpretation:
    (supplements below).
 2. **The large te/km exponent is not evidence that training scarcity alone caused it.** Both
    languages already have large α in the untrained OLMo checkpoint, at n=2000 and under both
-   character and token controls. With ten added languages (§3b), every language whose OLMo-2
-   tokens are at least 90% byte fragments has step-0 α 0.37–0.42 and every other language
-   0.14–0.25; after training the split disappears. ja and zh, though partly fragmented, stay low
+   character and token controls. With fourteen added languages (§3b), every language whose OLMo-2
+   tokens are roughly 90% or more byte fragments has step-0 α 0.37–0.42 and every other language
+   0.14–0.29; after training the split disappears. ja and zh, though partly fragmented, stay low
    because their tokens remain diverse; the effective number of token types tracks step-0 α best
    (§3c). This is consistent with tokenizer/input structure driving the step-0 effect; it does not
    identify a tokenizer-only causal effect.
@@ -256,15 +256,17 @@ Repeated token patterns can constrain the logit spectrum before learning. The un
 also includes the architecture, initialization, tokenizer, and sampling protocol, so it does not
 isolate which of these mechanisms is responsible.
 
-### 3b. Step-0 α is high for scripts split into bytes (16 languages, n=300)
+### 3b. Step-0 α is high for scripts split into bytes (20 languages, n=300)
 
 To test whether the km/te step-0 result reflects tokenization, ten languages outside the main grid were
 added: four in Latin script (so, zu, ha, yo) and six in scripts that the OLMo-2 byte-level BPE barely
-covers (ka, hy, lo, my, si, am). Matrices use OLMo-2 1B trained and step 0, 12–48-token windows, n=300,
-bf16, with the same Wikipedia sampler. They are stored under results/tokenization/ so that the main
-tables are unchanged.
+covers (ka, hy, lo, my, si, am). Four further script controls are Korean (ko, Hangul), Arabic (ar),
+Greek (el), and Russian (ru, Cyrillic). Matrices use OLMo-2 1B trained and step 0, 12–48-token windows, n=300,
+bf16, with the same Wikipedia sampler. The ko/ar/el/ru step-0 seeds 1–4 are read from
+results/matrices/token_window_seeds/; the other added-language matrices and seed-0 controls are
+under results/tokenization/. These runs are separate from the main experiment grid.
 
-![Byte-fragment share (top) and raw α for trained and step-0 OLMo-2 1B (bottom), 16 languages.](figures/main/fig5_tokenization.png)
+![Byte-fragment share (top) and raw α for trained and step-0 OLMo-2 1B (bottom), 20 languages.](figures/main/fig5_tokenization.png)
 
 | Language | Script | Byte fragments | Types | Effective types | α step 0 | α trained |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -272,9 +274,13 @@ tables are unchanged.
 | zu | Latin | 0% | 3,103 | 763 | 0.15 | 0.50 |
 | **en** | Latin | 0% | 5,136 | 1,309 | 0.22 | 0.38 |
 | so | Latin | 1% | 3,159 | 684 | 0.16 | 0.55 |
+| ru | Cyrillic | 2% | 1,373 | 357 | 0.17 | 0.41 |
 | ha | Latin | 2% | 2,875 | 577 | 0.18 | 0.48 |
+| ar | Arabic | 3% | 652 | 86 | 0.25 | 0.48 |
 | yo | Latin (diacritics) | 11% | 3,353 | 400 | 0.25 | 0.57 |
+| el | Greek | 17% | 647 | 57 | 0.29 | 0.49 |
 | **ja** | Kana + Kanji | 38% | 2,136 | 496 | 0.17 | 0.49 |
+| ko | Hangul | 51% | 1,827 | 345 | 0.17 | 0.48 |
 | **zh** | Hanzi | 52% | 2,750 | 578 | 0.14 | 0.52 |
 | ka | Georgian | 90% | 1,018 | 14 | 0.41 | 0.52 |
 | hy | Armenian | 91% | 810 | 17 | 0.41 | 0.48 |
@@ -290,13 +296,16 @@ tables are unchanged.
 is $2^H$, where $H$ is the entropy (bits) of the token-frequency distribution. α is the median over
 sampling seeds 0–4 for every language and checkpoint.
 
-- **Step 0:** the eight languages with at least 90% byte fragments all have median α 0.37–0.42; the
-  other eight all have 0.14–0.25. Across all 80 step-0 matrices, the lowest value in the first group
-  (0.365, km) is above the highest in the second (0.254, yo); seed ranges within a language are
-  0.01–0.03.
-- **Trained:** the groups no longer separate. All languages except en (0.38) lie in 0.48–0.57.
-  Some differences exceed the seed range (yo 0.566 and so 0.551 are above every seed of the other
-  languages), but they do not follow fragmentation.
+- **Step 0:** the eight most fragmented languages (rounded byte-fragment shares 90–98%) have
+  median α 0.37–0.42; the other twelve have 0.14–0.29. Across all 100 step-0 matrices, the lowest
+  value in the first group (0.365, km) is above the highest in the second (0.289, el).
+- **Added script controls:** ko has 51% byte fragments but α 0.173, close to ja/zh; ru is also low
+  (0.166). ar (0.254) and el (0.289) occupy intermediate positions and have fewer effective token
+  types (86 and 57) than ko/ru (345 and 357). These are language comparisons using one untrained
+  checkpoint; seeds 0–4 resample the texts, not the model initialization.
+- **Trained:** the groups no longer separate. en is 0.38, ru is 0.41, and the others lie in 0.48–0.57.
+  yo (0.566) and so (0.551) remain above every seed of the other languages, but this ordering does
+  not follow fragmentation.
 
 ### 3c. Why ja and zh stay low at step 0
 
@@ -312,12 +321,13 @@ tokenizer (orange = a character split into byte-fragment tokens; subscript = num
 
 - Kana and common kanji/hanzi are whole tokens, and zh also has multi-character word tokens (北京,
   中国). Only rarer characters (猫, 喜欢) are split.
-- Split CJK characters still give varied pieces. About 21,000 CJK code points produce 392 distinct
+- Split Han characters (used in Chinese and Japanese) still give varied pieces. About 21,000 Han
+  code points produce 392 distinct
   fragment types in zh and 362 in ja. Khmer and Telugu each occupy a 128-code-point block, so almost
   every character starts with the same piece; their samples use 62–82 fragment types.
 - The quantity that separates the groups is the frequency-weighted diversity of tokens: 14–26
-  effective types for the eight byte-split scripts, 400–1,309 for the others, ja (496) and zh (578)
-  included. Over 16 languages, step-0 α has Spearman ρ = −0.82 with effective types and 0.76 with
+  effective types for the eight byte-split scripts, 57–1,309 for the others, including ja (496),
+  zh (578), and ko (345). Over 20 languages, step-0 α has Spearman ρ = −0.85 with effective types and 0.73 with
   byte-fragment share. A plausible mechanism: with few effective token types, many histories end in
   the same tokens, so the step-0 logit rows are more alike. This is not tested directly, and the step-0
   checkpoint is a single initialization.
@@ -326,24 +336,27 @@ tokenizer (orange = a character split into byte-fragment tokens; subscript = num
 
 ![Step-0 α against effective token types (left); trained α against Common Crawl share (right).](figures/main/fig5_token_diversity.png)
 
-Spearman correlations over the 16 languages (results/tables/tokenization_correlations.csv):
+Spearman correlations over the 20 languages (results/tables/tokenization_correlations.csv):
 
 | | effective types | byte fragments | Common Crawl share | Wikipedia articles |
 | --- | ---: | ---: | ---: | ---: |
-| step-0 α | −0.82 (p<0.001) | +0.76 (p=0.001) | +0.01 (p=0.98) | −0.09 (p=0.74) |
-| trained α | +0.13 (p=0.63) | −0.12 (p=0.65) | −0.24 (p=0.37) | −0.38 (p=0.15) |
-| gain (trained − step 0) | +0.81 (p<0.001) | −0.78 (p<0.001) | −0.00 (p=0.99) | +0.03 (p=0.91) |
+| step-0 α | −0.85 (p<0.001) | +0.73 (p<0.001) | −0.20 (p=0.394) | −0.25 (p=0.280) |
+| trained α | +0.03 (p=0.895) | +0.10 (p=0.663) | −0.45 (p=0.045) | −0.56 (p=0.011) |
+| gain (trained − step 0) | +0.84 (p<0.001) | −0.74 (p<0.001) | +0.07 (p=0.762) | +0.12 (p=0.627) |
 
-- Byte-split scripts gain only 0.07–0.15 from training; the others gain 0.17–0.39. Trained α ends in
-  a narrow band regardless of starting point.
-- Neither resource proxy is significantly related to trained α over these 16 languages. Resource
-  proxies for the ten added languages use the same sources as configs/languages.yaml.
-- yo has the highest trained α (0.566). It also starts highest outside the byte-split group (0.249;
-  tone-marked letters are split into bytes or single characters, 400 effective types) and gains a
-  typical +0.32. so (0.551) starts low (0.159) and gains the most (+0.39). The two high values thus
-  have different origins; neither is explained by the proxies measured here.
+- Byte-split scripts gain only 0.07–0.15 from training; the others gain 0.17–0.39. Training gains
+  differ by group, rather than applying a uniform shift.
+- With the four script controls, trained α has negative correlations with Common Crawl share
+  (ρ = −0.45, p=0.045) and Wikipedia size (ρ = −0.56, p=0.011). These are exploratory p-values
+  without correction for multiple comparisons, and depend on the language set: without en, the
+  Common Crawl correlation is −0.36 (p=0.128). Resource proxies for the fourteen added languages
+  use the same sources as configs/languages.yaml.
+- yo has the highest trained α (0.566). Its step-0 α is 0.249, below ar and el;
+  its tone-marked letters are split into bytes or single characters (400 effective types). It gains a
+  typical +0.32. so (0.551) starts low (0.159) and gains the most (+0.39). The two languages thus
+  reach high trained α from different step-0 levels.
 - Text redundancy, measured by the gzip ratio of the samples, behaves like token diversity (step-0
-  ρ = −0.81) and does not single out yo (0.47, like the other Latin-script languages).
+  ρ = −0.84) and does not single out yo (0.47, like the other Latin-script languages).
 
 Source: scripts/run_extra_langs.py (matrices), scripts/measure/tokenizer_stats.py (statistics),
 scripts/report/tokenization.py (tables and figures), scripts/report/tokenization_examples.py.
