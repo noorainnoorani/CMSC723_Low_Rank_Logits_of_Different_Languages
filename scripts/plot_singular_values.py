@@ -25,7 +25,7 @@ from matplotlib.colors import to_rgb
 from matplotlib.legend_handler import HandlerTuple
 from lrm.analysis import fit_line, fit_power_law, fit_power_law_centered, normalized_sv
 from lrm.config import MATRIX_DIR
-from lrm.style import INK, MUTED, plt
+from lrm.style import COLORS, INK, MUTED, plt
 
 # Default inputs when no paths are given on the command line (edit freely).
 PATHS = [
@@ -33,8 +33,8 @@ PATHS = [
     "results/summary_cache/wikipedia_olmo2-1b_en_tokens12-48_H2000_F2000_k50_s0_bfloat16.json",
 ]
 OUT = "results/figures/singular_values.png"
-# Distinct series colors, assigned in input order.
-SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#4a3aa7", "#eda100", "#e87ba4", "#008300", "#52514e"]
+# Multiple runs of the same language share a color and use different point shapes.
+MARKERS = ["o", "s", "^", "D", "v", "P", "X", "<", ">"]
 
 
 def load_sv(path, centered):
@@ -107,8 +107,12 @@ def main():
     plt.rcParams.update({"font.size": 11})
     fig, ax = plt.subplots(figsize=(7, 4.8))
     handles, hidden = [], []
+    lang_counts = {}
     for j, ((s, meta), path) in enumerate(zip(runs, args.paths)):
-        color = SERIES[j % len(SERIES)]
+        lang = meta.get("lang")
+        color = COLORS[lang] if lang else MUTED
+        marker = MARKERS[lang_counts.get(lang, 0) % len(MARKERS)]
+        lang_counts[lang] = lang_counts.get(lang, 0) + 1
         label = (args.labels[j] if args.labels else auto_labels[j]) or Path(path).stem
         alpha, beta, c = (fit_power_law_centered if args.centered else fit_power_law)(s)
         if not args.no_alpha:
@@ -117,7 +121,8 @@ def main():
         i = np.arange(1, n + 1)
         keep = i >= args.min_rank
         x = i / n if args.relative_rank else i
-        pts = ax.scatter(x[keep], s[keep], s=args.marker_size, color=color, alpha=0.85, linewidths=0, zorder=2)
+        pts = ax.scatter(x[keep], s[keep], s=args.marker_size, color=color, marker=marker,
+                         alpha=0.85, linewidths=0, zorder=2)
         handle = [pts]
         if not args.no_fit:
             # Paper fit (sigma_1 dropped, rest renumbered over the nonzero spectrum), drawn at the original ranks.
