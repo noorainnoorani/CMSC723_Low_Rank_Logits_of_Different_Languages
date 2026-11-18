@@ -14,6 +14,8 @@ EXAMPLES = [  # (language, sentence, English gloss)
     ("ja", "私は猫が好きです。", "I like cats."),
     ("zh", "北京是中国的首都。", "Beijing is the capital of China."),
     ("zh", "我喜欢猫。", "I like cats."),
+    ("ko", "서울은 대한민국의 수도다.", "Seoul is the capital of South Korea."),
+    ("ko", "나는 고양이를 좋아한다.", "I like cats."),
     ("km", "ភ្នំពេញជារាជធានីនៃកម្ពុជា។", "Phnom Penh is the capital of Cambodia."),
     ("te", "హైదరాబాద్ తెలంగాణ రాజధాని.", "Hyderabad is the capital of Telangana."),
 ]
