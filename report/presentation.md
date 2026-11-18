@@ -677,16 +677,16 @@ $$\mathrm{KL}_{ij}=\sum_{t=1}^{50}P_{ijt}\log\frac{P_{ijt}}{Q_{ijt}},\qquad \ove
 
 <div class="figure">
 
-![height:300px](figures/supp/S7_token_window_alpha_7b_10seeds.png)
+![width:1180px](figures/supp/S7_token_window_alpha_7b_10seeds.png)
 
 </div>
 
-<span class="small">OLMo-2 7B · Wikipedia · 12–48-token windows · $n=300$, $k=50$, bf16 · seeds 0–9 per language (130 matrices, 13 languages). **X:** language; **Y:** raw α.</span>
+<span class="small">OLMo-2 7B · Wikipedia · 12–48-token windows · $n=300$, $k=50$, bf16 · seeds 0–9 per language (230 matrices, 23 languages). **X:** language; **Y:** raw α.</span>
 
-- Language medians follow the 1B 100-seed medians (Spearman ρ = 0.96): English lowest (0.350), Chinese highest (0.505).
-- 7B α is 0.026–0.069 lower than 1B except for Chinese (0.512 → 0.505); across-seed SD 0.004–0.013.
+- English is lowest in all 10 seeds (0.350); yo is highest in 9 (0.529), so in 1. Medians follow 1B with Spearman ρ = 0.74 (13 seed-study languages alone: 0.96).
+- 7B α is lower than 1B for most languages (−0.026 to −0.069), but not for ha (+0.020), hy, my (≈0), lo, or zh (−0.01); across-seed SD 0.004–0.013.
 
-<span class="small">Source: [per-seed CSV](../results/seed_variability/token_window_alpha_7b_10seeds.csv).</span>
+<span class="small">Source: per-seed CSVs, [13 languages](../results/seed_variability/token_window_alpha_7b_10seeds.csv) and [10 added](../results/seed_variability/token_window_alpha_7b_10seeds_extra.csv).</span>
 
 ---
 
