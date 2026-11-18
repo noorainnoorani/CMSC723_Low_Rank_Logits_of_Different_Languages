@@ -25,7 +25,7 @@ The completed results revise the pilot interpretation:
 2. **The large te/km exponent is not evidence that training scarcity alone caused it.** Both
    languages already have large α in the untrained OLMo checkpoint, at n=2000 and under both
    character and token controls. With ten added languages (§3b), every language whose OLMo-2
-   tokens are at least 90% byte fragments has step-0 α 0.36–0.42 and every other language
+   tokens are at least 90% byte fragments has step-0 α 0.37–0.42 and every other language
    0.14–0.25; after training the split disappears. This is consistent with tokenizer/input
    structure driving the step-0 effect; it does not identify a tokenizer-only causal effect.
 3. **There is no general monotone resource-to-rank law in this grid.** Raw α, centered α, effective
@@ -266,32 +266,35 @@ that the main tables are unchanged.
 
 | Language | Script | Tokens/char | Types | Byte fragments | α step 0 | α trained |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| **sw** | Latin | 0.38 | 3,002 | 0% | 0.18 | 0.51 |
+| **sw** | Latin | 0.38 | 3,002 | 0% | 0.19 | 0.51 |
 | zu | Latin | 0.39 | 3,103 | 0% | 0.15 | 0.50 |
-| **en** | Latin | 0.24 | 5,136 | 0% | 0.21 | 0.38 |
-| so | Latin | 0.39 | 3,159 | 1% | 0.17 | 0.55 |
-| ha | Latin | 0.38 | 2,875 | 2% | 0.18 | 0.47 |
-| yo | Latin (diacritics) | 0.51 | 3,353 | 11% | 0.25 | 0.56 |
-| **ja** | Kana + Kanji | 1.06 | 2,136 | 38% | 0.18 | 0.49 |
+| **en** | Latin | 0.24 | 5,136 | 0% | 0.22 | 0.38 |
+| so | Latin | 0.39 | 3,159 | 1% | 0.16 | 0.55 |
+| ha | Latin | 0.38 | 2,875 | 2% | 0.18 | 0.48 |
+| yo | Latin (diacritics) | 0.51 | 3,353 | 11% | 0.25 | 0.57 |
+| **ja** | Kana + Kanji | 1.06 | 2,136 | 38% | 0.17 | 0.49 |
 | **zh** | Hanzi | 1.19 | 2,750 | 52% | 0.14 | 0.52 |
 | ka | Georgian | 1.69 | 1,018 | 90% | 0.41 | 0.52 |
 | hy | Armenian | 1.74 | 810 | 91% | 0.41 | 0.48 |
-| **km** | Khmer | 1.49 | 1,106 | 92% | 0.36 | 0.52 |
+| **km** | Khmer | 1.49 | 1,106 | 92% | 0.37 | 0.52 |
 | lo | Lao | 1.80 | 1,225 | 94% | 0.42 | 0.50 |
-| my | Myanmar | 1.90 | 512 | 96% | 0.42 | 0.50 |
+| my | Myanmar | 1.90 | 512 | 96% | 0.42 | 0.48 |
 | **te** | Telugu | 1.67 | 492 | 97% | 0.42 | 0.50 |
 | si | Sinhala | 1.72 | 778 | 97% | 0.40 | 0.51 |
-| am | Ge'ez | 2.25 | 719 | 98% | 0.41 | 0.52 |
+| am | Ge'ez | 2.25 | 719 | 98% | 0.41 | 0.49 |
 
 **Bold** = the six main languages. Tokenizer statistics come from seed-0 n=300 character-window samples
 (600 texts per language); a byte fragment is a token that decodes to U+FFFD on its own. α is the
-median over sampling seeds: main six, 5 trained seeds and 1 step-0 seed; added ten, 1 seed each
-(seeds 1–4 are being computed).
+median over sampling seeds 0–4 for every language and checkpoint.
 
-- **Step 0:** the eight languages with at least 90% byte fragments all have α 0.36–0.42; the other
-  eight all have 0.14–0.25. No language falls between the two groups. zh and ja (38–52% fragments)
+- **Step 0:** the eight languages with at least 90% byte fragments all have median α 0.37–0.42; the
+  other eight all have 0.14–0.25. Across all 80 step-0 matrices, the lowest value in the first group
+  (0.365, km) is above the highest in the second (0.254, yo); seed ranges within a language are
+  0.01–0.03. zh and ja (38–52% fragments)
   stay with the low group, so partial fragmentation does not raise step-0 α.
-- **Trained:** the groups no longer separate. All languages except en (0.38) lie in 0.47–0.56.
+- **Trained:** the groups no longer separate. All languages except en (0.38) lie in 0.48–0.57.
+  Some differences exceed the seed range (yo 0.566 and so 0.551 are above every seed of the other
+  languages), but they do not follow fragmentation.
 - Near-fully fragmented text uses few token types (492–1,225 vs. 2,136–5,136), so at random
   initialization many histories end in the same few tokens and the logit rows are more alike. This is
   a plausible mechanism, not a tested one. The step-0 checkpoint is one initialization; other

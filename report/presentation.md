@@ -392,11 +392,11 @@ ul { font-size: 0.8em; }
 
 </div>
 
-<span class="small">**Top:** OLMo-2 byte-fragment share. **Bottom:** raw α, trained (black) vs. step 0 (gray). OLMo-2 1B, 12–48-token windows, $n=300$, bf16. "(main)" = the six main languages. The ten added languages have seed 0 only so far (seeds 1–4 running).</span>
+<span class="small">**Top:** OLMo-2 byte-fragment share. **Bottom:** raw α, trained (black) vs. step 0 (gray). OLMo-2 1B, 12–48-token windows, $n=300$, bf16. "(main)" = the six main languages. Points: median of sampling seeds 0–4; bars: min–max.</span>
 
 - Added: four Latin-script languages (so, zu, ha, yo) and six scripts that OLMo-2 splits into bytes (ka, hy, lo, my, si, am).
-- **Step 0:** every language with ≥ 90% byte fragments has α 0.36–0.42; every other has 0.14–0.25.
-- **Trained:** the split disappears (0.47–0.56; en 0.38).
+- **Step 0:** every language with ≥ 90% byte fragments has α 0.37–0.42; every other has 0.14–0.25. No seed of any language crosses between the groups.
+- **Trained:** the split disappears (0.48–0.57; en 0.38).
 
 ---
 
@@ -410,24 +410,24 @@ ul { font-size: 0.8em; }
 
 | Language | Script | Tokens/char | Types | Byte fragments | α step 0 | α trained |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| **sw** | Latin | 0.38 | 3,002 | 0% | 0.18 | 0.51 |
+| **sw** | Latin | 0.38 | 3,002 | 0% | 0.19 | 0.51 |
 | zu | Latin | 0.39 | 3,103 | 0% | 0.15 | 0.50 |
-| **en** | Latin | 0.24 | 5,136 | 0% | 0.21 | 0.38 |
-| so | Latin | 0.39 | 3,159 | 1% | 0.17 | 0.55 |
-| ha | Latin | 0.38 | 2,875 | 2% | 0.18 | 0.47 |
-| yo | Latin (diacritics) | 0.51 | 3,353 | 11% | 0.25 | 0.56 |
-| **ja** | Kana + Kanji | 1.06 | 2,136 | 38% | 0.18 | 0.49 |
+| **en** | Latin | 0.24 | 5,136 | 0% | 0.22 | 0.38 |
+| so | Latin | 0.39 | 3,159 | 1% | 0.16 | 0.55 |
+| ha | Latin | 0.38 | 2,875 | 2% | 0.18 | 0.48 |
+| yo | Latin (diacritics) | 0.51 | 3,353 | 11% | 0.25 | 0.57 |
+| **ja** | Kana + Kanji | 1.06 | 2,136 | 38% | 0.17 | 0.49 |
 | **zh** | Hanzi | 1.19 | 2,750 | 52% | 0.14 | 0.52 |
 | ka | Georgian | 1.69 | 1,018 | 90% | 0.41 | 0.52 |
 | hy | Armenian | 1.74 | 810 | 91% | 0.41 | 0.48 |
-| **km** | Khmer | 1.49 | 1,106 | 92% | 0.36 | 0.52 |
+| **km** | Khmer | 1.49 | 1,106 | 92% | 0.37 | 0.52 |
 | lo | Lao | 1.80 | 1,225 | 94% | 0.42 | 0.50 |
-| my | Myanmar | 1.90 | 512 | 96% | 0.42 | 0.50 |
+| my | Myanmar | 1.90 | 512 | 96% | 0.42 | 0.48 |
 | **te** | Telugu | 1.67 | 492 | 97% | 0.42 | 0.50 |
 | si | Sinhala | 1.72 | 778 | 97% | 0.40 | 0.51 |
-| am | Ge'ez | 2.25 | 719 | 98% | 0.41 | 0.52 |
+| am | Ge'ez | 2.25 | 719 | 98% | 0.41 | 0.49 |
 
-<span class="small">OLMo-2 tokenizer on seed-0 $n=300$ character-window samples (600 texts per language). **Types:** distinct token IDs. **Byte fragments:** share of tokens that decode to U+FFFD on their own. **Bold** = the six main languages. α: median over sampling seeds (main six: 5 trained, 1 step 0; added ten: 1). Source: results/tables/tokenization.csv.</span>
+<span class="small">OLMo-2 tokenizer on seed-0 $n=300$ character-window samples (600 texts per language). **Types:** distinct token IDs. **Byte fragments:** share of tokens that decode to U+FFFD on their own. **Bold** = the six main languages. α: median over sampling seeds 0–4. Source: results/tables/tokenization.csv.</span>
 
 ---
 
