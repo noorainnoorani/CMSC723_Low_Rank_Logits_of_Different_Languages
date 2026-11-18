@@ -4,7 +4,7 @@ A language enters once it has both checkpoints.
 
 Inputs
   results/tokenization/matrices/        extra-language runs and step-0 seeds 1-4 (scripts/run_extra_langs.py)
-  results/matrices/token_window_seeds/  step-0 seeds 1-4 for ko/ar/el/ru
+  results/matrices/token_window_seeds/  step-0 seeds for ko/ar/el/ru (1-4) and fr/de/es (0-4) (scripts/seed_variability.py)
   results/summary_cache/                 grid-language step-0 seed 0
   results/seed_variability/token_window_alpha_100seeds.csv   trained seeds for the 13 seed-study languages
   results/measurements/tokenizer_stats{,_extra}.json          tokenizer statistics (scripts/measure/tokenizer_stats.py)
@@ -32,7 +32,7 @@ from lrm.style import INK, MUTED, plt
 
 SEEDS = range(5)
 GRID = ["en", "sw", "ja", "zh", "km", "te"]
-SCRIPT_CONTROLS = {"ko", "ar", "el", "ru"}
+SCRIPT_CONTROLS = {"ko", "ar", "el", "ru", "fr", "de", "es"}
 SCRIPT = dict(en="Latin", sw="Latin", so="Latin", zu="Latin", ha="Latin", yo="Latin (diacritics)", ja="Kana + Kanji",
               zh="Hanzi", ka="Georgian", hy="Armenian", km="Khmer", my="Myanmar", lo="Lao", te="Telugu",
               am="Ge'ez", si="Sinhala", el="Greek", ar="Arabic", ru="Cyrillic", ko="Hangul", fr="Latin",

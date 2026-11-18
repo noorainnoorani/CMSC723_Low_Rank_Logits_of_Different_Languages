@@ -252,7 +252,7 @@ ul { font-size: 0.82em; }
 | te | 1.67 | 492 | 97% | 1.44 | 391 | 79% |
 
 - Both are byte-level BPE (OLMo-2: 100,278 entries; Qwen3: 151,669). A script without learned merges falls back to UTF-8 bytes: Khmer and Telugu use 3 bytes per character, and in OLMo-2 over 90% of their tokens are such fragments, drawn from few types.
-- Hypothesis: α partly reflects how the script is tokenized. At step 0 only km and te, the near-fully fragmented languages, have high α (Result 3a); zh/ja, partly fragmented, do not. Result 3b tests this with ten more languages.
+- Hypothesis: α partly reflects how the script is tokenized. At step 0 only km and te, the near-fully fragmented languages, have high α (Result 3a); zh/ja, partly fragmented, do not. Result 3b tests this with seventeen more languages.
 
 <span class="small">Seed-0 $n=300$ character-window samples, histories and futures (600 texts per language). **Types:** distinct token IDs. **Byte fragments:** share of tokens that are not a whole character on their own (decode to U+FFFD). Source: scripts/measure/tokenizer_stats.py.</span>
 
@@ -388,15 +388,15 @@ ul { font-size: 0.8em; }
 
 <span class="small">**Top:** byte fragments. **Bottom:** α, trained (black) vs. step 0 (gray). OLMo-2 1B, 12–48 tokens, $n=300$, bf16. Median of sampling seeds 0–4; bars: min–max.</span>
 
-- Four script controls added (20 languages total): **ko (Hangul): 0.173, ar (Arabic): 0.254, el (Greek): 0.289, ru (Cyrillic): 0.166** at step 0.
-- **Step 0:** eight languages with ≈90–98% byte fragments have α 0.37–0.42; the other twelve have 0.14–0.29.
-- **Trained:** the split disappears (0.48–0.57; en 0.38, ru 0.41). Sampling seeds change texts; the untrained initialization is fixed.
+- Controls added (23 languages total), step 0: scripts **ko 0.173, ar 0.254, el 0.289, ru 0.166**; high-resource Latin **fr 0.183, de 0.168, es 0.205**.
+- **Step 0:** eight languages with ≈90–98% byte fragments have α 0.37–0.42; the other fifteen have 0.14–0.29.
+- **Trained:** the split disappears: en/fr/de/es/ru 0.38–0.42, all others 0.48–0.57. Sampling seeds change texts; the untrained initialization is fixed.
 
 ---
 
 <style scoped>
-table { font-size: 0.46em; line-height: 1.1; }
-th, td { padding: 3px 8px; }
+table { font-size: 0.42em; line-height: 1.05; }
+th, td { padding: 2px 8px; }
 </style>
 
 # Result 3c: tokenization by language
@@ -404,8 +404,11 @@ th, td { padding: 3px 8px; }
 | Language | Script | Byte fragments | Types | Effective types | α step 0 | α trained |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | **sw** | Latin | 0% | 3,002 | 654 | 0.19 | 0.51 |
+| de | Latin | 0% | 4,436 | 1,401 | 0.17 | 0.41 |
 | zu | Latin | 0% | 3,103 | 763 | 0.15 | 0.50 |
+| es | Latin | 0% | 4,557 | 1,152 | 0.21 | 0.42 |
 | **en** | Latin | 0% | 5,136 | 1,309 | 0.22 | 0.38 |
+| fr | Latin | 0% | 4,168 | 1,027 | 0.18 | 0.40 |
 | so | Latin | 1% | 3,159 | 684 | 0.16 | 0.55 |
 | ru | Cyrillic | 2% | 1,373 | 357 | 0.17 | 0.41 |
 | ha | Latin | 2% | 2,875 | 577 | 0.18 | 0.48 |
@@ -470,8 +473,8 @@ ul { font-size: 0.7em; }
 
 <span class="small">Median of seeds 0–4; OLMo-2 1B, token windows, $n=300$. Black = main six. Common Crawl: CC-MAIN-2026-39.</span>
 
-- **Step 0** follows token diversity (left), and so does the training gain: byte-split scripts gain 0.07–0.15, the others 0.17–0.39 (ρ = +0.84).
-- **Trained α vs. resources** (20 languages): ρ = −0.45 with Common Crawl (p=0.045), −0.56 with Wikipedia (p=0.011). Exploratory, uncorrected; without en, Common Crawl p=0.128.
+- **Step 0** follows token diversity (left), and so does the training gain: byte-split scripts gain 0.07–0.15, the others 0.17–0.39 (ρ = +0.68).
+- **Trained α vs. resources** (23 languages): ρ = −0.62 with Common Crawl (p=0.002), −0.71 with Wikipedia (p<0.001). Carried by en/fr/de/es/ru (0.38–0.42); without them, ρ = −0.25 and −0.39 (n.s.). ja/zh have CC shares like fr/es but α 0.49/0.52.
 - **yo** starts high (step 0: 0.25; tone-marked letters are split) and gains a typical +0.32; **so** starts low (0.16) and gains the most (+0.39).
 ---
 
