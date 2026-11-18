@@ -678,7 +678,7 @@ The 1,800 additional matrices are separate from the 168 configured runs audited 
 
 ![Raw α across 100 sampling seeds per language, OLMo-2 1B, 12–48-token windows, n=300, k=50, bf16, 23 languages.](figures/supp/S6_token_window_alpha_100seeds.png)
 
-![Raw α across 10 sampling seeds per language, OLMo-2 7B, same protocol.](figures/supp/S7_token_window_alpha_7b_10seeds.png)
+![Raw α across 10 sampling seeds per language, OLMo-2 7B, same protocol, 23 languages.](figures/supp/S7_token_window_alpha_7b_10seeds.png)
 
 These checks use the main token-window protocol at n=300 in 13 languages (the six main
 languages plus ar, de, el, es, fr, ko, ru): 1,300 OLMo-2 1B matrices and 130 OLMo-2 7B matrices.
@@ -695,7 +695,7 @@ and 0.004–0.013 (7B). The two models order the languages similarly (Spearman �
 medians); 7B α is 0.026–0.069 lower except for Chinese (0.512 vs. 0.505).
 
 The ten languages added in §3b (so, zu, ha, yo, ka, hy, lo, my, si, am) were also run with 100
-OLMo-2 1B seeds (1,000 matrices; no 7B runs). Seeds 0–4 reproduce the §3b trained values to within
+OLMo-2 1B seeds (1,000 matrices) and 10 OLMo-2 7B seeds (100 matrices). Seeds 0–4 reproduce the §3b trained values to within
 0.0015. With all 23 languages, English remains the lowest in 96 of 100 seeds (French or Spanish in
 the other four); yo is the highest in 76 seeds, so in 22, and ka in 2.
 
@@ -707,6 +707,17 @@ the other four); yo is the highest in 76 seeds, so in 22, and ka in 2.
 Every seed of the ten added languages (≥0.451) lies above every seed of en, fr, es, de, and ru
 (≤0.449). am and ka have the widest spread across seeds (SD 0.023 and 0.018).
 
+| OLMo-2 7B, 10 seeds | am | si | ka | zu | lo | my | hy | ha | so | yo |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| median | 0.437 | 0.474 | 0.479 | 0.480 | 0.487 | 0.490 | 0.490 | 0.495 | 0.512 | 0.529 |
+| 7B − 1B | −0.063 | −0.036 | −0.042 | −0.028 | −0.010 | +0.001 | +0.004 | +0.020 | −0.040 | −0.032 |
+
+With 7B, English is again the lowest in all 10 seeds and yo the highest in 9 (so in 1). Across all
+23 languages the 1B and 7B medians agree less than within the 13 seed-study languages (Spearman
+ρ = 0.74 vs. 0.96): ha, hy, and my do not decrease from 1B to 7B, while am drops by 0.063 and moves
+from the upper middle to near el and ko. Across-seed SDs for the added languages are 0.006–0.012 (7B).
+
 Sources: [1B per-seed estimates](../results/seed_variability/token_window_alpha_100seeds.csv) and
 [added languages](../results/seed_variability/token_window_alpha_100seeds_extra.csv),
-[7B per-seed estimates](../results/seed_variability/token_window_alpha_7b_10seeds.csv).
+[7B per-seed estimates](../results/seed_variability/token_window_alpha_7b_10seeds.csv) and
+[added languages](../results/seed_variability/token_window_alpha_7b_10seeds_extra.csv).
