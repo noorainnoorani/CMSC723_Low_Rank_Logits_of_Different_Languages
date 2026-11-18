@@ -360,23 +360,17 @@ $$\log\sigma_{i+1} = c - \alpha\log\frac{i}{n} + \beta\log\frac{n-i}{n},\qquad i
 
 ---
 
-<style scoped>
-ul { font-size: 0.8em; }
-</style>
-
 # Result 3a: language differences before training
 
 <div class="figure">
 
-![height:270px](figures/main/fig5_training_baseline_token.png)
+![height:430px](figures/main/fig5_training_baseline_token.png)
 
 </div>
 
-<span class="small">**Axes:** language vs. raw α. Black circles = trained OLMo-2 1B; gray squares = the same architecture at step 0. 12–48-token windows, $n=2000$, seed 0; character windows give the same pattern (REPORT.md §3).</span>
+<span class="small">OLMo-2 1B, 12–48-token windows, $n=2000$, seed 0. Black = trained, gray = step 0.</span>
 
-- Khmer and Telugu already have higher α **before training** (0.46, 0.50 vs. 0.25–0.31); training raises the other four languages much more.
-- km and te are almost entirely byte-fragment tokens from few types (Tokenizers slide); repeated token patterns are a plausible contributor to fast decay.
-- The step-0 model also fixes architecture and initialization, so this does not isolate the tokenizer as the cause.
+- km and te already have high α **before training**; training raises the other four much more.
 
 ---
 
@@ -384,7 +378,7 @@ ul { font-size: 0.8em; }
 ul { font-size: 0.8em; }
 </style>
 
-# Result 3b: step-0 α follows byte fragmentation
+# Result 3b: step-0 α is high for scripts split into bytes
 
 <div class="figure">
 
@@ -394,8 +388,8 @@ ul { font-size: 0.8em; }
 
 <span class="small">**Top:** OLMo-2 byte-fragment share. **Bottom:** raw α, trained (black) vs. step 0 (gray). OLMo-2 1B, 12–48-token windows, $n=300$, bf16. "(main)" = the six main languages. Points: median of sampling seeds 0–4; bars: min–max.</span>
 
-- Added: four Latin-script languages (so, zu, ha, yo) and six scripts that OLMo-2 splits into bytes (ka, hy, lo, my, si, am).
-- **Step 0:** every language with ≥ 90% byte fragments has α 0.37–0.42; every other has 0.14–0.25. No seed of any language crosses between the groups.
+- Added: so, zu, ha, yo (Latin) and ka, hy, lo, my, si, am (scripts OLMo-2 splits into bytes).
+- **Step 0:** every language with ≥ 90% byte fragments has α 0.37–0.42; every other has 0.14–0.25, including ja and zh (Result 3d). No seed crosses between the groups.
 - **Trained:** the split disappears (0.48–0.57; en 0.38).
 
 ---
@@ -403,32 +397,76 @@ ul { font-size: 0.8em; }
 <style scoped>
 table { font-size: 0.56em; line-height: 1.1; }
 th, td { padding: 3px 8px; }
-ul { font-size: 0.8em; }
 </style>
 
-# Result 3c: byte fragmentation by language
+# Result 3c: tokenization by language
 
-| Language | Script | Tokens/char | Types | Byte fragments | α step 0 | α trained |
+| Language | Script | Byte fragments | Types | Effective types | α step 0 | α trained |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| **sw** | Latin | 0.38 | 3,002 | 0% | 0.19 | 0.51 |
-| zu | Latin | 0.39 | 3,103 | 0% | 0.15 | 0.50 |
-| **en** | Latin | 0.24 | 5,136 | 0% | 0.22 | 0.38 |
-| so | Latin | 0.39 | 3,159 | 1% | 0.16 | 0.55 |
-| ha | Latin | 0.38 | 2,875 | 2% | 0.18 | 0.48 |
-| yo | Latin (diacritics) | 0.51 | 3,353 | 11% | 0.25 | 0.57 |
-| **ja** | Kana + Kanji | 1.06 | 2,136 | 38% | 0.17 | 0.49 |
-| **zh** | Hanzi | 1.19 | 2,750 | 52% | 0.14 | 0.52 |
-| ka | Georgian | 1.69 | 1,018 | 90% | 0.41 | 0.52 |
-| hy | Armenian | 1.74 | 810 | 91% | 0.41 | 0.48 |
-| **km** | Khmer | 1.49 | 1,106 | 92% | 0.37 | 0.52 |
-| lo | Lao | 1.80 | 1,225 | 94% | 0.42 | 0.50 |
-| my | Myanmar | 1.90 | 512 | 96% | 0.42 | 0.48 |
-| **te** | Telugu | 1.67 | 492 | 97% | 0.42 | 0.50 |
-| si | Sinhala | 1.72 | 778 | 97% | 0.40 | 0.51 |
-| am | Ge'ez | 2.25 | 719 | 98% | 0.41 | 0.49 |
+| **sw** | Latin | 0% | 3,002 | 654 | 0.19 | 0.51 |
+| zu | Latin | 0% | 3,103 | 763 | 0.15 | 0.50 |
+| **en** | Latin | 0% | 5,136 | 1,309 | 0.22 | 0.38 |
+| so | Latin | 1% | 3,159 | 684 | 0.16 | 0.55 |
+| ha | Latin | 2% | 2,875 | 577 | 0.18 | 0.48 |
+| yo | Latin (diacritics) | 11% | 3,353 | 400 | 0.25 | 0.57 |
+| **ja** | Kana + Kanji | 38% | 2,136 | 496 | 0.17 | 0.49 |
+| **zh** | Hanzi | 52% | 2,750 | 578 | 0.14 | 0.52 |
+| ka | Georgian | 90% | 1,018 | 14 | 0.41 | 0.52 |
+| hy | Armenian | 91% | 810 | 17 | 0.41 | 0.48 |
+| **km** | Khmer | 92% | 1,106 | 26 | 0.37 | 0.52 |
+| lo | Lao | 94% | 1,225 | 24 | 0.42 | 0.50 |
+| my | Myanmar | 96% | 512 | 14 | 0.42 | 0.48 |
+| **te** | Telugu | 97% | 492 | 20 | 0.42 | 0.50 |
+| si | Sinhala | 97% | 778 | 23 | 0.40 | 0.51 |
+| am | Ge'ez | 98% | 719 | 21 | 0.41 | 0.49 |
 
-<span class="small">OLMo-2 tokenizer on seed-0 $n=300$ character-window samples (600 texts per language). **Types:** distinct token IDs. **Byte fragments:** share of tokens that decode to U+FFFD on their own. **Bold** = the six main languages. α: median over sampling seeds 0–4. Source: results/tables/tokenization.csv.</span>
+<span class="small">OLMo-2 tokenizer on seed-0 $n=300$ character-window samples (600 texts per language). **Byte fragments:** share of tokens that decode to U+FFFD on their own. **Types:** distinct token IDs. **Effective types:** $2^H$, $H$ = entropy of the token-frequency distribution. **Bold** = the six main languages. α: median over sampling seeds 0–4. Source: results/tables/tokenization.csv.</span>
 
+---
+
+<style scoped>
+.ex { font-size: 0.64em; margin: 3px 0; line-height: 1.55; }
+.tk { display: inline-block; border: 1px solid #9aa7b8; border-radius: 3px; padding: 0 3px; margin: 1px; background: #fff; }
+.fr { background: #f6d2b8; border-color: #c9773f; }
+.fr sub { font-size: 0.6em; color: #a44927; }
+.gl { color: #5a6b80; font-size: 0.85em; }
+ul { font-size: 0.7em; margin-top: 8px; }
+</style>
+
+# Result 3d: why ja and zh stay low at step 0
+
+<div class="ex"><b>ja</b> <span class="tk fr">東<sub>2</sub></span><span class="tk">京</span><span class="tk">は</span><span class="tk">日</span><span class="tk">本</span><span class="tk">の</span><span class="tk">首</span><span class="tk">都</span><span class="tk">で</span><span class="tk">あ</span><span class="tk">る</span><span class="tk">。</span> <span class="gl">12 chars → 13 tokens · Tokyo is the capital of Japan.</span></div>
+<div class="ex"><b>ja</b> <span class="tk">私</span><span class="tk">は</span><span class="tk fr">猫<sub>3</sub></span><span class="tk">が</span><span class="tk">好</span><span class="tk">き</span><span class="tk">です</span><span class="tk">。</span> <span class="gl">9 chars → 10 tokens · I like cats.</span></div>
+<div class="ex"><b>zh</b> <span class="tk">北京</span><span class="tk">是</span><span class="tk">中国</span><span class="tk">的</span><span class="tk">首</span><span class="tk">都</span><span class="tk">。</span> <span class="gl">9 chars → 7 tokens · Beijing is the capital of China.</span></div>
+<div class="ex"><b>zh</b> <span class="tk">我</span><span class="tk fr">喜<sub>2</sub></span><span class="tk fr">欢<sub>2</sub></span><span class="tk fr">猫<sub>3</sub></span><span class="tk">。</span> <span class="gl">5 chars → 9 tokens · I like cats.</span></div>
+<div class="ex"><b>km</b> <span class="tk fr">ភ<sub>2</sub></span><span class="tk fr">្ន<sub>2</sub></span><span class="tk fr">ំ<sub>2</sub></span><span class="tk fr">ព<sub>2</sub></span><span class="tk fr">េ<sub>2</sub></span><span class="tk fr">ញ<sub>2</sub></span><span class="tk fr">ជ<sub>2</sub></span><span class="tk fr">ារ<sub>2</sub></span><span class="tk fr">ាជ<sub>2</sub></span><span class="tk fr">ធ<sub>2</sub></span><span class="tk fr">ាន<sub>2</sub></span><span class="tk fr">ី<sub>2</sub></span><span class="tk fr">ន<sub>2</sub></span><span class="tk fr">ៃ<sub>2</sub></span><span class="tk fr">ក<sub>2</sub></span><span class="tk fr">ម<sub>2</sub></span><span class="tk fr">្ព<sub>2</sub></span><span class="tk fr">ុ<sub>2</sub></span><span class="tk fr">ជ<sub>2</sub></span><span class="tk">ា</span><span class="tk fr">។<sub>2</sub></span> <span class="gl">26 chars → 41 tokens · Phnom Penh is the capital of Cambodia.</span></div>
+<div class="ex"><b>te</b> <span class="tk fr">హ<sub>2</sub></span><span class="tk fr">ై<sub>2</sub></span><span class="tk fr">ద<sub>2</sub></span><span class="tk fr">ర<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">బ<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">ద<sub>2</sub></span><span class="tk fr">్<sub>2</sub></span><span class="tk fr">␣త<sub>2</sub></span><span class="tk fr">ె<sub>2</sub></span><span class="tk fr">ల<sub>2</sub></span><span class="tk fr">ం<sub>2</sub></span><span class="tk fr">గ<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">ణ<sub>2</sub></span><span class="tk fr">␣ర<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">జ<sub>2</sub></span><span class="tk fr">ధ<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">న<sub>2</sub></span><span class="tk fr">ి<sub>2</sub></span><span class="tk">.</span> <span class="gl">26 chars → 47 tokens · Hyderabad is the capital of Telangana.</span></div>
+
+- **Kana and common kanji/hanzi are whole tokens;** zh also has word tokens (北京, 中国). Only rarer characters (猫, 喜欢) are split.
+- **Split CJK characters still give varied pieces:** about 21,000 CJK code points → 392 fragment types in zh. Khmer and Telugu have 128 code points each, so nearly every character starts with the same piece (`áŀ`, `à°`).
+- Step-0 α tracks the **effective number of token types** (Result 3c): 14–26 for the eight byte-split scripts, 400–1,309 for the others, ja (496) and zh (578) included.
+
+<span class="small">OLMo-2 tokenizer. White box = one token; orange box = character(s) split into byte-fragment tokens (subscript = number of tokens). Source: scripts/report/tokenization_examples.py.</span>
+
+---
+
+<style scoped>
+ul { font-size: 0.7em; }
+</style>
+
+# Result 3e: token diversity before training; resources after?
+
+<div class="figure">
+
+![height:270px](figures/main/fig5_token_diversity.png)
+
+</div>
+
+<span class="small">Median of seeds 0–4; OLMo-2 1B, token windows, $n=300$. Black = main six. Common Crawl: CC-MAIN-2026-39.</span>
+
+- **Step 0** follows token diversity (left), and so does the training gain: byte-split scripts gain 0.07–0.15, the others 0.17–0.39 (ρ = +0.81).
+- **Trained α vs. resources** (right): ρ = −0.24 with Common Crawl share, −0.38 with Wikipedia size; neither significant over 16 languages.
+- **yo** starts high (step 0: 0.25; tone-marked letters are split) and gains a typical +0.32; **so** starts low (0.16) and gains the most (+0.39).
 ---
 
 # Result 4: why look beyond raw α?
