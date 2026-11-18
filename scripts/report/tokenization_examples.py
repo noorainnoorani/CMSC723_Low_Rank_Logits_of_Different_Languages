@@ -12,6 +12,7 @@ from lrm.config import TABLES
 from lrm.model import MODELS
 
 EXAMPLES = [  # (language, sentence, English gloss)
+    ("en", "Tokyo is the capital of Japan.", "English baseline."),
     ("ja", "東京は日本の首都である。", "Tokyo is the capital of Japan."),
     ("ja", "私は猫が好きです。", "I like cats."),
     ("zh", "北京是中国的首都。", "Beijing is the capital of China."),
