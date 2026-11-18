@@ -11,6 +11,7 @@ style: |
   table { font-size: 0.78em; }
   footer { font-size: 12px; }
   .small { font-size: 17.5px; }
+  .source { font-size: 10.5px; color: #5f6b76; line-height: 1.15; margin-top: 2px; }
   .figure { text-align: center; }
 ---
 
@@ -659,3 +660,114 @@ $$\mathrm{KL}_{ij}=\sum_{t=1}^{50}P_{ijt}\log\frac{P_{ijt}}{Q_{ijt}},\qquad \ove
 
 - Language orderings align more for OLMo (ρ = 0.83) than Qwen (ρ = 0.03); six languages, unadjusted p-values.
 - Moved out of the results: the final-layer state is followed only by the linear unembedding, so its rank largely restates the next-token logits rather than testing an independent representation. Intermediate layers would be the informative comparison.
+
+---
+
+<!-- _class: step0 -->
+
+<style scoped>
+section.step0 { font-size: 24px; padding: 28px 48px; }
+section.step0 h1 { font-size: 1.35em; margin: 0 0 8px 0; }
+section.step0 .figure { margin: 0; }
+section.step0 ul { margin: 4px 0 0 0; }
+section.step0 li { margin: 0.12em 0; }
+</style>
+
+# Result 8: Khmer and Telugu start high before training
+
+<div class="figure">
+
+![height:340px](figures/supp/S8_step0_ceiling.png)
+
+</div>
+
+- **Step-0 gap:** Khmer/Telugu start at α ≈0.46/0.50 (token windows) and 0.51/0.54 (character windows); the other four are 0.25–0.31.
+- **Training shift:** token windows pull non-English languages to ≈0.545 while English stays at 0.462; character windows preserve the step-0 order (ρ = 0.83).
+- **Question:** what makes km/te different—script, tokenizer, or resource? (next slide)
+
+<span class="small">OLMo-2 1B · Wikipedia · n=2000 · seed 0 · six languages. Lines: step-0 α → trained α. Expanded 23-language n=300 check next.</span>
+
+<div class="source">Data: results/tables/report_table.csv · caches: results/summary_cache/ · matrices: results/matrices/</div>
+
+---
+
+<!-- _class: expanded -->
+
+<style scoped>
+section.expanded { font-size: 22px; padding: 24px 44px; }
+section.expanded h1 { font-size: 1.35em; margin: 0 0 8px 0; }
+section.expanded .figure { margin: 0; }
+section.expanded ul { margin: 4px 0 0 0; }
+section.expanded li { margin: 0.12em 0; }
+</style>
+
+# Result 8 (expanded): the step-0 jump across 23 languages
+
+<div class="figure">
+
+![height:450px](figures/supp/S11_step0_23langs.png)
+
+</div>
+
+- **Step 0:** the 8 byte-split scripts sit at α 0.37–0.42; the other 15 at 0.14–0.29.
+- **After training:** most move to 0.48–0.57; the five large European languages stay lower at 0.38–0.42.
+
+<span class="small">OLMo-2 1B · Wikipedia · n=300 · 5 seeds · 23 languages. Open square = step 0; filled circle = trained; * = main grid.</span>
+
+<div class="source">Data: results/tables/tokenization.csv · caches: results/tokenization/ · step-0 seeds: results/matrices/token_window_seeds/ · tokenizer stats: results/measurements/tokenizer_stats*.json · trained seeds: results/seed_variability/token_window_alpha_100seeds.csv</div>
+
+---
+
+<!-- _class: script -->
+
+<style scoped>
+section.script { font-size: 20px; padding: 18px 36px; }
+section.script h1 { font-size: 1.28em; margin: 0 0 5px 0; }
+section.script .figure { margin: 0; }
+section.script ul { margin: 2px 0 0 0; }
+section.script li { margin: 0.10em 0; }
+</style>
+
+# Result 8 (cont.): effective token types explain the step-0 jump
+
+<div class="figure">
+
+![height:450px](figures/supp/S9_step0_script.png)
+
+</div>
+
+- **Byte-split scripts:** 14–26 effective token types, step-0 α 0.37–0.42 (8 languages).
+- **Other scripts:** 57–1,401 effective types, α 0.14–0.29 (15 languages). zh/ja/ko have 38–52% fragments but keep 345–578 types.
+- **Pattern:** Spearman ρ = −0.77 across 23 languages. Caveat: n=300, one untrained initialization.
+
+<span class="small">OLMo-2 1B · Wikipedia · n=300 · 5 seeds · 23 languages. Effective types = 2^entropy; circles and squares labeled by language code. Cached summaries; exploratory.</span>
+
+<div class="source">Data: results/tables/tokenization.csv · caches: results/tokenization/ · tokenizer stats: results/measurements/tokenizer_stats*.json</div>
+
+---
+
+<!-- _class: result9 -->
+
+<style scoped>
+section.result9 { font-size: 20px; padding: 18px 36px; }
+section.result9 h1 { font-size: 1.28em; margin: 0 0 5px 0; }
+section.result9 .figure { margin: 0; }
+section.result9 ul { margin: 2px 0 0 0; }
+section.result9 li { margin: 0.10em 0; }
+</style>
+
+# Result 9: gain tracks token diversity, not data amount
+
+<div class="figure">
+
+![height:420px](figures/supp/S10_result9_gain.png)
+
+</div>
+
+- **Gain follows token diversity:** Δα vs effective types ρ = +0.68; byte-split scripts gain 0.07–0.15, others 0.17–0.39.
+- **Data amount does not explain gain:** Δα vs Common Crawl share ρ = +0.07 (p = 0.74); so/yo gain much with little data, English little with the most. Trained α does track CC share, but only via five large European languages.
+- **Caveat:** gain is mostly headroom; n=300, 5 text seeds, one checkpoint.
+
+<span class="small">OLMo-2 1B · Wikipedia · n=300 · 5 seeds · 23 languages. Δα = trained − step-0 median; circles and squares labeled by language code. Cached summaries; exploratory.</span>
+
+<div class="source">Data: results/tables/tokenization.csv · correlations: results/tables/tokenization_correlations.csv · resource proxies: configs/languages.yaml</div>
