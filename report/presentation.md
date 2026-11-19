@@ -419,23 +419,18 @@ $$\log\sigma_{i+1} = c - \alpha\log\frac{i}{n} + \beta\log\frac{n-i}{n},\qquad i
 
 ---
 
-# English scaling: one nested Wikipedia draw
+# English size scaling: reproduction vs. our data
 
-![height:370px](figures/main/fig_wikipedia_english_scaling.png)
+<div class="figure">
 
-- **X:** n (log scale). **Y:** fitted α; raw and history-centered. Only completed sizes are shown.
-- OLMo-2 1B · `20231101.en` · 12–48-token windows · k=50 · seed 0 · bf16.
-- Target: 29 sizes from 10 to 10,000, all leading submatrices of one draw. One seed; no asymptotic claim.
+![height:320px](figures/main/fig_english_scaling_comparison_raw.png)
 
----
+</div>
 
-# English size scaling: reproduction vs. research
+- **29 nested sizes:** n=10–10,000 histories; raw α; one seed per draw.
+- **n=10,000:** reproduction α = **0.526**; Wikipedia α = **0.508**.
 
-![height:350px](figures/main/fig_english_scaling_comparison.png)
-
-- Same OLMo-2 1B checkpoint and corrected α fit; raw and history-centered. Completed sizes only.
-- Reproduction: saved OLMo-mix wiki draw; n futures capped at 9,929. Research: English Wikipedia, n futures.
-- Corpus, window sampling and prefixes differ. One draw each; this comparison does not isolate a corpus effect.
+<span class="small">Reproduction: OLMo-mix wiki, min(n, 9,929) futures. Our data: English Wikipedia, n futures, 12–48-token windows. Corpus, sampling and prefixes differ; the comparison does not isolate a corpus effect.</span>
 
 ---
 

@@ -43,6 +43,8 @@ computation continues independently. The separate Wikipedia watcher refreshes
 the comparison as new research results arrive. Generated plots are
 `report/figures/main/fig_reproduction_english_scaling.png` and
 `report/figures/main/fig_english_scaling_comparison.png`.
+The slides use `report/figures/main/fig_english_scaling_comparison_raw.png`,
+which compares raw α only; history-centered diagnostics remain in the report.
 
 Results arriving after a Git push remain local until the next explicit commit
 and push. The watchers do not change Git branches or publish results.

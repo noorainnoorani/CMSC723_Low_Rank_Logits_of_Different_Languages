@@ -59,6 +59,23 @@ def main():
                       fontsize=9)
         fig.savefig(destination / 'fig_english_scaling_comparison.png', dpi=180)
         plt.close(fig)
+        # The slide compares the paper's raw-alpha statistic; keep the centered
+        # diagnostic in the report figure above.
+        fig, ax = plt.subplots(figsize=(10, 4.6), layout='constrained')
+        ax.plot(table.n_hist, table.alpha, 'o-', markersize=4, color='#2464a0',
+                label='Paper reproduction · OLMo-mix wiki')
+        ax.plot(wiki.n_hist, wiki.alpha, 's-', markersize=4, color='#b65b32',
+                label='Our experiment · English Wikipedia')
+        ax.axhline(.5, color='#777777', lw=1, linestyle='--', label='α = 0.5')
+        ax.set(xscale='log', xlabel='n histories (log scale)', ylabel='Fitted raw α',
+               title='English size scaling · OLMo-2 1B')
+        ax.tick_params(labelsize=12)
+        ax.xaxis.label.set_size(13)
+        ax.yaxis.label.set_size(13)
+        ax.title.set_size(15)
+        ax.legend(fontsize=11, loc='lower right')
+        fig.savefig(destination / 'fig_english_scaling_comparison_raw.png', dpi=180)
+        plt.close(fig)
     print(f'{len(table)}/{len(config["sizes"])} reproduction spectra; figures written to {destination}')
 
 
