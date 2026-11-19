@@ -226,6 +226,35 @@ two of six languages), so the model-size observation depends
 on scale and metric. Differences in training and checkpoint design prevent a parameter-count-only
 causal interpretation.
 
+### 2a. Nested English Wikipedia size scaling
+
+![English Wikipedia α versus n; only completed sizes are shown, and the title identifies a partial or complete curve.](figures/main/fig_wikipedia_english_scaling.png)
+
+This follow-up constructs one 10,000-history × (10,000-future × 50-candidate)
+OLMo-2 1B matrix from `wikimedia/wikipedia`, `20231101.en`, using the same
+12–48-token windows and separator prefix as the multilingual experiments.
+It is separate from the OLMo-mix wiki paper reproduction. The 29 requested sizes
+run from n=10 to n=10,000, approximately eight per decade; every point uses an
+exact leading submatrix of the same draw, with fixed top-k columns and bf16
+inference. Spectra and corrected α fits are computed separately for each size.
+The figure updates as results finish; it includes raw and history-centered α.
+For this draw, n=300 gives α=0.381 and centered α=0.367. There is one sampling
+seed, and neither this finite size range nor very small-n fits establish
+asymptotic behavior. See the [run notes](../results/wikipedia_scaling/README.md).
+
+### 2b. Comparison with the paper-reproduction draw
+
+![Raw and history-centered α versus history count for the two English draws; completed sizes only.](figures/main/fig_english_scaling_comparison.png)
+
+The comparison reanalyzes the saved OLMo-mix wiki OLMo-2 1B reproduction
+matrix on HPC CPUs, using the same 29 requested history counts and corrected
+fitting routines as the Wikipedia curve. Each point retains the first n
+histories and min(n, 9,929) futures, so the last reproduction point has fewer
+futures than histories. The plot updates from completed results only.
+Corpora, window sampling, and prefixes differ, and each curve uses one draw;
+their difference does not isolate a corpus effect. See the
+[reproduction scaling run notes](../results/reproduction_scaling/README.md).
+
 ## 3. What is present before training?
 
 ### 3a. Six main languages at n=2000

@@ -419,6 +419,21 @@ $$\log\sigma_{i+1} = c - \alpha\log\frac{i}{n} + \beta\log\frac{n-i}{n},\qquad i
 
 ---
 
+# English size scaling: reproduction vs. our data
+
+<div class="figure">
+
+![height:320px](figures/main/fig_english_scaling_comparison_raw.png)
+
+</div>
+
+- **29 nested sizes:** n=10–10,000 histories; raw α; one seed per draw.
+- **n=10,000:** reproduction α = **0.526**; Wikipedia α = **0.508**.
+
+<span class="small">Reproduction: OLMo-mix wiki, min(n, 9,929) futures. Our data: English Wikipedia, n futures, 12–48-token windows. Corpus, sampling and prefixes differ; the comparison does not isolate a corpus effect.</span>
+
+---
+
 # Result 3a: language differences before training
 
 <div class="figure">
