@@ -673,9 +673,15 @@ Scientific interpretation in this Markdown report must still be reviewed when ne
 
 The raw `.npy` matrices total 48.23 GB (44.91 GiB); n=2000 accounts for 46.40 GB.
 A largest matrix is 0.80 GB on disk, or 1.60 GB as float64 before SVD workspace.
-Data, raw matrices, and summary caches are currently gitignored; preserve the caches separately
-when transferring results. The report's figures can be redrawn from the report table and stored
-measurements without repeating SVD. See `README.md` for setup and paths.
+Data and raw matrices are gitignored; the per-run SVD summaries in `results/summary_cache/` are
+committed. The report's figures can be redrawn from the report table and stored measurements
+without repeating SVD. See `README.md` for setup and paths.
+
+The implementation is checked by `verification/test_verification.py`, which runs on CPU with a tiny
+model: a hand-computed matrix, full-vocabulary centering, future-only top-k selection, the sampling
+rules for every protocol, and the SVD and column layout (see `verification/README.md`). The paper
+reproduction on its own data and models is in `results/reproduction/README.md`; Result 2b compares
+it with our Wikipedia draw.
 
 # Reference
 

@@ -1,4 +1,4 @@
-"""One Wikipedia English 10K draw, with dynamically shared inference row blocks.
+"""One Wikipedia 10K draw for one language (--lang, default en), with dynamically shared inference row blocks.
 
 Each (history, future) pair is computed once. Larger stages extend the same
 blocks; fine size milestones only read leading submatrices for full spectra.
@@ -20,7 +20,7 @@ import numpy as np
 import torch
 
 from lrm.checkpoint import MatrixCheckpoint, atomic_json, spectral_summary
-from lrm.config import ROOT
+from lrm.config import DATA_DIR, ROOT
 from lrm.matrix import _length_batches, future_topk
 from lrm.model import LM, MODELS
 from run_checkpointed_scale import prepare_manifest
@@ -63,20 +63,22 @@ def stage_complete(out, n, maximum, block_rows):
 def prepare(args):
     args.out.mkdir(parents=True, exist_ok=True)
     with locked(args.out / "prepare.lock", blocking=True):
-        manifest = prepare_manifest(args, "en", args.out)
+        manifest = prepare_manifest(args, args.lang, args.out)
         identity = json.loads((args.model_path / "model_verified.json").read_text())
         if identity["repo"] != MODELS[args.model]:
             raise ValueError("Local model does not match requested checkpoint")
         pool = Path(manifest["pool"])
+        if not pool.exists():  # samples prepared on another machine: same file in this checkout (hash checked below)
+            pool = DATA_DIR / "wikipedia_scale" / pool.name
         pool_digest = hashlib.sha256()
         with pool.open("rb") as f:
             for chunk in iter(lambda: f.read(8 * 1024 * 1024), b""):
                 pool_digest.update(chunk)
         pool_hash = pool_digest.hexdigest()
-        config = dict(model=args.model, model_identity=identity, lang="en", n_hist=args.max_n,
+        config = dict(model=args.model, model_identity=identity, lang=args.lang, n_hist=args.max_n,
                       n_fut=args.max_n, k=args.k, seed=args.seed, dtype="bfloat16",
                       units="tokens", l_min=12, l_max=48, prefix="separator",
-                      source="wikimedia/wikipedia", dataset_config="20231101.en",
+                      source="wikimedia/wikipedia", dataset_config=f"20231101.{args.lang}",
                       pool_sha256=pool_hash, samples_sha256=hashlib.sha256(
                           (args.out / "samples.json").read_bytes()).hexdigest(),
                       block_rows=args.block_rows, stages=args.stages, sizes=args.sizes,
@@ -155,7 +157,7 @@ def analyze_ready(args, maximum_completed, signature, stop, device="cuda"):
             summary = spectral_summary(matrix, device=device)
             atomic_json(path, dict(**summary, n_hist=n, n_fut=n, k=args.k,
                                   input_signature=signature, worker=args.worker,
-                                  source="wikimedia/wikipedia", dataset_config="20231101.en"))
+                                  source="wikimedia/wikipedia", dataset_config=f"20231101.{args.lang}"))
             log(f"alpha n={n}: raw={summary['alpha']:.6f} centered={summary['alpha_centered']:.6f}")
 
 
@@ -258,7 +260,8 @@ def main():
     ap.add_argument("--worker", default="prepare")
     ap.add_argument("--model", default="olmo2-1b", choices=["olmo2-1b"])
     ap.add_argument("--model-path", required=True, type=Path)
-    ap.add_argument("--out", type=Path, default=ROOT / "results/wikipedia_scaling/olmo2-1b/en")
+    ap.add_argument("--lang", default="en")
+    ap.add_argument("--out", type=Path, help="default: results/wikipedia_scaling/olmo2-1b/<lang>")
     ap.add_argument("--max-n", type=int, default=10000)
     ap.add_argument("--stages", type=int, nargs="+", default=[300, 1000, 2000, 5000, 10000])
     ap.add_argument("--sizes", type=int, nargs="+", default=SIZES)
@@ -273,12 +276,13 @@ def main():
     ap.add_argument("--analyze-only", action="store_true", help="analyze complete stages without loading the model")
     ap.add_argument("--analysis-device", default="cuda", choices=["cuda", "cpu"])
     args = ap.parse_args()
+    args.out = args.out or ROOT / "results/wikipedia_scaling/olmo2-1b" / args.lang
     args.stages = sorted(set(args.stages + [args.max_n]))
     args.sizes = sorted(set(args.sizes + args.stages))
     if min(args.sizes) < 5 or max(args.sizes) > args.max_n or args.block_rows < 1 or args.checkpoint_seconds <= 0:
         ap.error("Sizes must lie in [5,max_n]; block rows and checkpoint interval must be positive")
     manifest, config = prepare(args)
-    log(f"prepared {len(manifest['hist_ids'])} H and {len(manifest['fut_ids'])} F from 20231101.en")
+    log(f"prepared {len(manifest['hist_ids'])} H and {len(manifest['fut_ids'])} F from 20231101.{args.lang}")
     if args.analyze_only:
         torch.set_num_threads(4)
         completed = max([0] + [n for n in args.stages if stage_complete(

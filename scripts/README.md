@@ -1,13 +1,52 @@
 # Scripts
 
-- `prepare.py`, `build_matrix.py`, `run_matrices.py`, and `run_scale.py`: prepare inputs and build matrices.
-- `measure/` and `run_measurements.sh`: auxiliary measurements.
-- `report/` and `make_report.sh`: produce report tables and figures.
-- `report/common_crawl_linear.py`: generate linear-axis versions of the slide Common Crawl comparisons from saved CSV tables; Result 5 includes raw and history-centered α. The original log-axis figures remain available.
-- `sync_hpc.sh`: synchronize the project with HPC nodes.
-- `start_wikipedia_scaling.sh`, `run_wikipedia_scaling.py`, and `wikipedia_scaling_status.py`: build one English Wikipedia 10K matrix using shared row blocks on GPU 0–3, then fit α on 29 nested sizes. See [the run notes](../results/wikipedia_scaling/README.md).
-- `sync_wikipedia_scaling.sh [--watch]`: fetch scaling summaries and redraw the local α figure; watch mode follows the run through completion.
-- `start_reproduction_scaling.sh [threads]` and `run_reproduction_scaling.py`: reanalyze saved OLMo-mix OLMo-2 1B blocks on HPC CPUs for the same 29 history counts, without new inference. `sync_reproduction_scaling.sh [--watch]` retrieves results and redraws the reproduction and research comparison. See [run notes](../results/reproduction_scaling/README.md).
-- `report/fig_training_delta_cc.py`: plot Common Crawl share versus trained-minus-step-0 α from the saved tables.
+Run everything from the repository root with `uv run python scripts/...` (or the `.sh` files
+directly). See the [root README](../README.md) for setup and the tutorial. Finished runs are
+skipped, so build scripts can be re-run safely.
 
-See the [root README](../README.md) for commands and prerequisites.
+## Main grid (168 matrices)
+
+| Script | Purpose |
+|---|---|
+| `prepare.py` | Download model weights; cache the Wikipedia and PolyMath text in `data/` |
+| `build_matrix.py` | Build one matrix (CLI for `lrm.experiments.build`) |
+| `run_matrices.py` | The 72 pilot matrices of `configs/experiments.yaml`, by stage |
+| `run_scale.py` | The 96 added n=2000 / model-size runs, shared by several GPU workers |
+| `run_measurements.sh`, `measure/` | Hidden-state geometry, competence, parallel bits, token diversity, tokenizer stats, precision check (CPU is enough) |
+| `make_report.sh`, `report/analyze.py`, `report/report_figs.py`, `report/supplementary.py` | Summaries, report table, main and supplementary figures (no GPU) |
+| `report/subsample_ci.py`, `report/refit_subsample.py` | Submatrix uncertainty for the pilot runs |
+
+## Sampling-seed variability (n=300)
+
+| Script | Purpose |
+|---|---|
+| `seed_variability.py` | Fixed-48-token or token-window matrices over many seeds |
+| `run_seed_variability_gpu.sh`, `run_seed_variability_extra.sh` | Distribute seed runs over GPUs; extra languages |
+| `plot_basic_seed_variability.py`, `refit_seed_csv.py` | Plot and refit α from saved spectra (`*_sv.npz`) |
+
+## Before training and tokenization (Result 3)
+
+| Script | Purpose |
+|---|---|
+| `run_extra_langs.py` | Token-window matrices for the 23-language tokenization set (`results/tokenization/`) |
+| `report/tokenization.py`, `report/tokenization_examples.py` | Step-0 vs. trained α against tokenizer and resource proxies; tokenizer examples |
+| `report/fig_step0_*.py`, `report/fig_result9_gain.py`, `report/fig_training_delta_cc.py` | Step-0 and training-gain figures |
+| `report/common_crawl_linear.py` | Linear-axis Common Crawl comparisons for the slides |
+| `report/sv_by_language.py`, `plot_singular_values.py` | Paper-style singular-value curves |
+
+## Paper reproduction and matrix-size scaling (Result 2)
+
+| Script | Purpose |
+|---|---|
+| `run_reproduction.py`, `start_reproduction.sh` | Reproduction of Golowich et al. (2025) on OLMo-mix, |H| = |F| = 10⁴ ([notes](../results/reproduction/README.md)) |
+| `run_reproduction_scaling.py`, `start_reproduction_scaling.sh`, `sync_reproduction_scaling.sh` | CPU reanalysis of the reproduction blocks at 29 nested sizes ([notes](../results/reproduction_scaling/README.md)) |
+| `run_wikipedia_scaling.py`, `start_wikipedia_scaling.sh`, `wikipedia_scaling_status.py`, `sync_wikipedia_scaling.sh` | One Wikipedia 10K matrix, α at 29 nested sizes ([notes](../results/wikipedia_scaling/README.md)) |
+| `report/plot_reproduction.py`, `report/plot_reproduction_scaling.py`, `report/plot_wikipedia_scaling.py` | Reproduction and scaling figures |
+| `run_checkpointed_scale.py`, `start_scale_tmux.sh`, `scale_tmux_worker.sh`, `scale.tmux.conf`, `prepare_scale_model.py`, `scale_status.py` | Earlier checkpointed English n=5000 run (`results/scale10k/`, gitignored) |
+
+## α-fit change (2026-11-13) and HPC
+
+| Script | Purpose |
+|---|---|
+| `report/refit_alpha_cache.py`, `report/refit_pilot_notes.py`, `report/alpha_fit_comparison.py` | Refit stored results with the paper's fit (App. A.1.1); before/after table in `results/alpha_refit/` |
+| `sync_hpc.sh` | Two-way sync with the UMD Math HPC GPU nodes |

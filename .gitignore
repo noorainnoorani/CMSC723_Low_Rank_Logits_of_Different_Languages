@@ -1,9 +1,12 @@
 .venv/
 __pycache__/
 *.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+*.egg-info/
 .vscode
 .DS_Store
-.claude/scheduled_tasks.lock
+.claude/
 
 # Large or regenerable artifacts
 data/
@@ -21,4 +24,6 @@ results/scale10k/
 results/wikipedia_scaling/**/blocks/
 results/wikipedia_scaling/**/*.lock
 results/wikipedia_scaling/**/samples.json
+results/wikipedia_scaling/**/worker-*.json
+results/wikipedia_scaling/**/plotted.json
 results/reproduction_scaling/**/*.lock

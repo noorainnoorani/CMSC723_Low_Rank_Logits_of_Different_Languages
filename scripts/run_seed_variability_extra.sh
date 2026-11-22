@@ -11,6 +11,7 @@ export TRITON_HOME=/export/hibiki/cache/triton TRITON_CACHE_DIR=/export/hibiki/c
 log=${LOG:-logs/seed_variability_extra}
 export SEEDS=${SEEDS:-300} LMIN=${LMIN:-48} LOGDIR=$log  # e.g. SEEDS=100 LMIN=12: conventional 12-48 token window
 export MODEL=${MODEL:-olmo2-1b}  # e.g. MODEL=olmo2-7b
+export N=${N:-300}  # histories = futures per matrix, e.g. N=2000
 mkdir -p "$log"
 LANGS="$langs" .venv/bin/python - <<'PY'
 import json, os
@@ -18,7 +19,7 @@ from lrm.config import MATRIX_DIR
 lmin = int(os.environ['LMIN'])
 d, length = (MATRIX_DIR, 'fixed48') if lmin == 48 else (MATRIX_DIR / 'token_window_seeds', f'tokens{lmin}-48')
 runs = [(s, l) for s in range(int(os.environ['SEEDS'])) for l in os.environ['LANGS'].split()
-        if not all((d / f'wikipedia_{os.environ["MODEL"]}_{l}_{length}_H300_F300_k50_s{s}_bfloat16.{e}').exists()
+        if not all((d / f'wikipedia_{os.environ["MODEL"]}_{l}_{length}_H{os.environ["N"]}_F{os.environ["N"]}_k50_s{s}_bfloat16.{e}').exists()
                    for e in ('json', 'npy'))]
 json.dump(runs, open(os.environ['LOGDIR'] + '/tasks.json', 'w'))
 print('Remaining matrices:', len(runs), flush=True)
@@ -26,7 +27,7 @@ PY
 i=0; n=$#; pids=()
 for gpu in "$@"; do
   CUDA_VISIBLE_DEVICES=$gpu nice -n 5 .venv/bin/python -u scripts/seed_variability.py \
-    --model "$MODEL" --worker "$i" --workers "$n" --l-min "$LMIN" --tasks "$log/tasks.json" > "$log/gpu$gpu.log" 2>&1 &
+    --model "$MODEL" --n "$N" --chunk-tokens "${CHUNK_TOKENS:-6000}" --max-chunk "${MAX_CHUNK:-64}" --worker "$i" --workers "$n" --l-min "$LMIN" --tasks "$log/tasks.json" > "$log/gpu$gpu.log" 2>&1 &
   pids+=("$!"); i=$((i + 1))
 done
 status=0

@@ -1,8 +1,8 @@
 """Verification of the matrix pipeline (tasks 1-5 of the verification checklist).
 
-Run from the repository root:  PYTHONPATH=src python -m pytest tests/test_verification.py -v
+Run from the repository root:  uv run python -m unittest verification/test_verification.py -v
 Everything runs on CPU: a tiny randomly initialised Llama stands in for the real model, so no
-download or GPU is needed. Each test class matches one checklist item; see tests/VERIFICATION.md.
+download or GPU is needed. Each test class matches one checklist item; see verification/README.md.
 """
 import json
 import random
@@ -89,7 +89,7 @@ def random_seqs(rng, n, lo, hi):
 
 class Task1MatrixConstruction(unittest.TestCase):
     def test_hand_computed_2x3x2(self):
-        """H = {[1], [5]}, F = {[0], [1], [2]}, k = 2, worked out by hand (see VERIFICATION.md).
+        """H = {[1], [5]}, F = {[0], [1], [2]}, k = 2, worked out by hand (see ToyLM above).
 
         Top-2 from the future alone: f1 (t=1) -> z3, z2;  f2 (t=2) -> z1, z3;  f3 (t=3) -> z2, z0.
         Entry (h, (f, j)) = centered logit of topk[f][j] after h + f.

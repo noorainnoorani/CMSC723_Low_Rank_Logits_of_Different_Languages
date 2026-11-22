@@ -2,7 +2,6 @@
 
 - [REPORT.md](REPORT.md): results, interpretation, and limitations.
 - [APPENDIX.md](APPENDIX.md): sampling, implementation, and numerical methods.
-- [paper/main.tex](paper/main.tex): submission-style report (Results 1–3 and the 300-seed supplement). Build with `latexmk -pdf main.tex` in `paper/`.
 - [presentation.md](presentation.md) and [presentation.pdf](presentation.pdf): Marp source and exported slides.
 - `figures/main/` and `figures/supp/`: figures for the main report and supplementary checks.
 - `figures/presentation/`: slide diagrams, including an editable draw.io SVG.
