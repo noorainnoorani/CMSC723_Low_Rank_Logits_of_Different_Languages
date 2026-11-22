@@ -16,6 +16,7 @@ ap = argparse.ArgumentParser(description=__doc__)
 ap.add_argument("csv", nargs="+")
 ap.add_argument("--length", help="length protocol for CSVs with only lang/seed, e.g. fixed48 or tokens12-48")
 ap.add_argument("--model", default="olmo2-1b")
+ap.add_argument("--n", type=int, default=300, help="histories = futures per matrix")
 ap.add_argument("--workers", type=int, default=16)
 args = ap.parse_args()
 DIRS = [MATRIX_DIR, MATRIX_DIR / "token_window_seeds"]
@@ -42,7 +43,7 @@ for f in args.csv:
         names = df.matrix
     else:
         assert args.length, f"{f}: pass --length"
-        names = [f"wikipedia_{args.model}_{l}_{args.length}_H300_F300_k50_s{int(s)}"
+        names = [f"wikipedia_{args.model}_{l}_{args.length}_H{args.n}_F{args.n}_k50_s{int(s)}"
                  for l, s in zip(df[lang], df.seed)]
     paths = [find(n) for n in names]
     with Pool(args.workers) as pool:

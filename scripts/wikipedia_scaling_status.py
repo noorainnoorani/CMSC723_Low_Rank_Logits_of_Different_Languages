@@ -1,9 +1,11 @@
 """Durable Wikipedia scaling progress and throughput; CPU only, no torch import."""
 import json
 from pathlib import Path
+import sys
 from datetime import datetime, timezone
 
-root = Path(__file__).resolve().parents[1] / "results/wikipedia_scaling/olmo2-1b/en"
+lang = sys.argv[1] if len(sys.argv) > 1 else "en"  # usage: wikipedia_scaling_status.py [lang]
+root = Path(__file__).resolve().parents[1] / "results/wikipedia_scaling/olmo2-1b" / lang
 config = json.loads((root / "config.json").read_text())
 total = config["n_hist"] * config["n_fut"]
 saved = sum(json.loads(p.read_text())["pairs"] for p in root.glob("blocks/*/progress.json"))

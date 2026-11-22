@@ -190,13 +190,14 @@ The length protocols used in the report:
 ```
 README.md                overview and tutorial
 colab.ipynb              the whole workflow as a notebook (Colab or local)
+pipe_demo/               small local walkthrough: SmolLM2-135M, one 10 x 50 matrix
 proposal.pdf             the project proposal
+meeting/                 meeting notes
 report/
-  REPORT.md              updated report: full grid, controls, limitations, supplementary checks
+  REPORT.md              results, interpretation, limitations, next steps
   APPENDIX.md            sampling rules, matrix construction, SVD, metrics, and uncertainty
   presentation.md/.pdf   Marp presentation source and generated PDF
-  figures/main/          main-text figures (α by protocol, α vs. competence, hidden vs. logit rank)
-  figures/supp/          design-decision figures (precision, n, k, length control)
+  figures/               main/, supp/ and presentation/ figures
 configs/
   experiments.yaml       the experiment grid: models, languages, n, k, seeds, token window
   languages.yaml         per-language resource proxies (Wikipedia size, Common Crawl share)
@@ -210,21 +211,17 @@ src/lrm/                 library
   runs.py                run naming, protocol labels, token-matched length ranges
   figures.py             main report figures, drawn from the committed tables
   style.py               shared figure colors and style
-scripts/
-  prepare.py             download models; cache the Wikipedia and PolyMath text into data/
-  build_matrix.py        build one matrix (CLI for lrm.experiments.build)
-  run_matrices.py        all matrices, by stage; finished runs are skipped
-  run_measurements.sh    auxiliary measurements (CPU is enough)
-  sync_hpc.sh            optional two-way sync with the UMD Math HPC GPU nodes
-  make_report.sh         regenerate report tables and figures
-  measure/               hidden-state geometry, model competence, tokenizer coverage, precision check
-  report/                report tables and figures
-results/
-  matrices/              one <tag>.json per run: settings, token counts, top-k columns
-  tables/                summary.csv, report_table.csv, subsample.csv, correlations.csv
-  measurements/          hidden_geometry*.json, competence.json, parallel_bits.json, token_diversity.json
-  precision/             precision.json
-  figures/               per-protocol spectra, KL curves, α vs. resource level
+scripts/                 build, measurement, report and HPC scripts, grouped in scripts/README.md
+verification/            CPU checks that the pipeline computes what the report describes
+tests/                   unit tests for the fit and the experiment runners
+results/                 committed summaries, tables and figures; see results/README.md
+```
+
+Tests run on CPU without downloads:
+
+```bash
+uv run python -m unittest verification/test_verification.py
+uv run python -m unittest discover -s tests
 ```
 
 Run tags encode every setting that distinguishes runs, for example
