@@ -32,7 +32,7 @@ skipped, so build scripts can be re-run safely.
 | `report/tokenization.py`, `report/tokenization_examples.py` | Step-0 vs. trained α against tokenizer and resource proxies; tokenizer examples |
 | `report/fig_step0_*.py`, `report/fig_result9_gain.py`, `report/fig_training_delta_cc.py` | Step-0 and training-gain figures |
 | `report/common_crawl_linear.py` | Linear-axis Common Crawl comparisons for the slides |
-| `report/sv_by_language.py`, `plot_singular_values.py` | Paper-style singular-value curves |
+| `plot_singular_values.py` | Overlay singular-value spectra (n=300 vs. n=2000 slide) |
 
 ## Paper reproduction and matrix-size scaling (Result 2)
 
