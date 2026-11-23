@@ -1,6 +1,7 @@
-# English Wikipedia size scaling
+# Wikipedia size scaling
 
-This follow-up uses **`wikimedia/wikipedia`, `20231101.en`**, the same source and
+This follow-up uses **`wikimedia/wikipedia`, `20231101.en`** (and `20231101.fr`, `20231101.zh` under
+`olmo2-1b/fr/` and `olmo2-1b/zh/`, same settings), the same source and
 token-window protocol as the multilingual experiments. It is separate from the
 OLMo-mix wiki reproduction under `results/reproduction/`.
 

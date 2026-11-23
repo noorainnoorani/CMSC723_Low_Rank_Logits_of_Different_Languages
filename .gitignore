@@ -26,4 +26,6 @@ results/wikipedia_scaling/**/*.lock
 results/wikipedia_scaling/**/samples.json
 results/wikipedia_scaling/**/worker-*.json
 results/wikipedia_scaling/**/plotted.json
+# k-sweep spectra and per-future coverage (25 MB each; regenerate with scripts/k_sweep/)
+results/k_sweep/*.npz
 results/reproduction_scaling/**/*.lock
