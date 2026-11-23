@@ -27,7 +27,7 @@ NAMES = dict(en='English', fr='French', es='Spanish', de='German', sw='Swahili',
 
 out = ROOT / 'results' / 'seed_variability'
 out.mkdir(parents=True, exist_ok=True)
-MODEL_NAMES = {'olmo2-1b': 'OLMo-2 1B', 'olmo2-7b': 'OLMo-2 7B'}
+MODEL_NAMES = {'olmo2-1b': 'OLMo-2 1B', 'olmo2-7b': 'OLMo-2 7B', 'qwen3-0.6b': 'Qwen3-0.6B-Base'}
 rows, svs = [], []
 for f in a.sv or []:
     z = np.load(f)

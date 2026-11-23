@@ -1,6 +1,7 @@
-"""alpha for the two n=300 controls of the 300-seed fixed48 experiment (seeds 0-9, 23 languages):
-OLMo-2 1B with the paper character split (results/matrices/char_seeds/) and Qwen3-0.6B-Base with fixed 48 tokens.
-Writes results/seed_variability/{char_alpha_10seeds,qwen3-0.6b_fixed48_alpha_10seeds}.csv and _sv.npz."""
+"""alpha for the two n=300 controls of the token-window seeds (seeds 0-9, 23 languages):
+OLMo-2 1B with the paper character split (results/matrices/char_seeds/) and Qwen3-0.6B-Base with the 12-48-token window.
+Writes results/seed_variability/{char_alpha_10seeds,qwen3-0.6b_token_window_alpha_10seeds}.csv and _sv.npz.
+Pass set names as arguments to fit only those sets."""
 import re, sys
 from multiprocessing import Pool
 from pathlib import Path
@@ -9,8 +10,8 @@ sys.path.insert(0, "src")
 from lrm.analysis import fit_power_law, normalized_sv  # noqa: E402
 SETS = {"char_alpha_10seeds": (Path("results/matrices/char_seeds"),
                                re.compile(r"wikipedia_olmo2-1b_([a-z]+)_chars50-200_H300_F300_k50_s(\d+)_bfloat16\.npy$")),
-        "qwen3-0.6b_fixed48_alpha_10seeds": (Path("results/matrices"),
-                               re.compile(r"wikipedia_qwen3-0\.6b_([a-z]+)_fixed48_H300_F300_k50_s(\d+)_bfloat16\.npy$"))}
+        "qwen3-0.6b_token_window_alpha_10seeds": (Path("results/matrices/token_window_seeds"),
+                               re.compile(r"wikipedia_qwen3-0\.6b_([a-z]+)_tokens12-48_H300_F300_k50_s(\d+)_bfloat16\.npy$"))}
 OUT = Path("results/seed_variability")
 
 def sv(path):
@@ -21,6 +22,8 @@ def sv(path):
 if __name__ == "__main__":
     with Pool(8) as pool:
         for stem, (d, pat) in SETS.items():
+            if sys.argv[1:] and stem not in sys.argv[1:]:
+                continue
             runs = sorted((m.group(1), int(m.group(2)), p) for p in d.glob("*.npy") if (m := pat.search(p.name)))
             svs = pool.map(sv, [p for *_, p in runs], chunksize=4)
             rows = []
