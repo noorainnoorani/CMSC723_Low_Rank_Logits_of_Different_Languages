@@ -23,6 +23,7 @@ skipped, so build scripts can be re-run safely.
 | `seed_variability.py` | Fixed-48-token or token-window matrices over many seeds |
 | `run_seed_variability_gpu.sh`, `run_seed_variability_extra.sh` | Distribute seed runs over GPUs; extra languages |
 | `plot_basic_seed_variability.py`, `refit_seed_csv.py` | Plot and refit α from saved spectra (`*_sv.npz`) |
+| `char_seeds.py`, `fit_control_seeds.py` | Controls for the fixed-48 seeds (seeds 0–9, 23 languages): OLMo-2 1B with the paper character split, and Qwen3-0.6B with fixed 48 tokens (`seed_variability.py --model qwen3-0.6b`); α fits |
 
 ## k and top-k coverage (n=300 token windows)
 
