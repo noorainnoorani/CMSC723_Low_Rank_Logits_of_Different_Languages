@@ -61,6 +61,16 @@ def build(model, lang, lm=None, chunk_tokens=6000, max_chunk=64, out=MATRIX_DIR,
     torch.backends.cuda.matmul.allow_tf32 = False
     lm = lm or LM(model, dtype=getattr(torch, s["dtype"]))
     hist, fut, hist_ids, fut_ids = _sample(lm, s)
+    # Verify that every sampling protocol returns the requested number of histories
+    # and futures before constructing the logit matrix. This prevents incomplete
+    # sampling from silently producing a matrix with incorrect dimensions.
+    if len(hist_ids) != s["n_hist"] or len(fut_ids) != s["n_fut"]:
+        raise RuntimeError(
+            f"Sampling mismatch: expected "
+            f"{s['n_hist']} histories and {s['n_fut']} futures, "
+            f"but got {len(hist_ids)} histories and "
+            f"{len(fut_ids)} futures."
+        )
     t0 = time.time()
     M, topk = extended_logit_matrix(lm, hist_ids, fut_ids, s["k"], max_chunk=max_chunk, chunk_tokens=chunk_tokens)
     elapsed = time.time() - t0
