@@ -41,7 +41,7 @@ skipped, so build scripts can be re-run safely.
 | `run_reproduction.py`, `start_reproduction.sh` | Reproduction of Golowich et al. (2025) on OLMo-mix, |H| = |F| = 10⁴ ([notes](../results/reproduction/README.md)) |
 | `run_reproduction_scaling.py`, `start_reproduction_scaling.sh`, `sync_reproduction_scaling.sh` | CPU reanalysis of the reproduction blocks at 29 nested sizes ([notes](../results/reproduction_scaling/README.md)) |
 | `run_wikipedia_scaling.py`, `start_wikipedia_scaling.sh`, `wikipedia_scaling_status.py`, `sync_wikipedia_scaling.sh` | One Wikipedia 10K matrix, α at 29 nested sizes ([notes](../results/wikipedia_scaling/README.md)) |
-| `report/plot_reproduction.py`, `report/plot_reproduction_scaling.py`, `report/plot_wikipedia_scaling.py` | Reproduction and scaling figures |
+| `report/plot_reproduction.py`, `report/plot_reproduction_scaling.py`, `report/plot_wikipedia_scaling.py` | Reproduction and scaling figures (`plot_wikipedia_scaling.py --compare en fr zh` overlays languages) |
 | `run_checkpointed_scale.py`, `start_scale_tmux.sh`, `scale_tmux_worker.sh`, `scale.tmux.conf`, `prepare_scale_model.py`, `scale_status.py` | Earlier checkpointed English n=5000 run (`results/scale10k/`, gitignored) |
 
 ## α-fit change (2026-11-13) and HPC

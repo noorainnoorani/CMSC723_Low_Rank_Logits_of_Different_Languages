@@ -15,7 +15,7 @@ redraw the report figures without repeating inference or SVD.
 | `alpha_refit/` | Before/after α for the 2026-11-13 change to the paper's fit |
 | [`reproduction/`](reproduction/README.md) | Reproduction of the paper's spectra and low-rank KL on OLMo-mix (six models) |
 | [`reproduction_scaling/`](reproduction_scaling/README.md) | α at 29 nested sizes from the reproduction blocks |
-| [`wikipedia_scaling/`](wikipedia_scaling/README.md) | α at 29 nested sizes from one English Wikipedia 10K matrix |
+| [`wikipedia_scaling/`](wikipedia_scaling/README.md) | α at 29 nested sizes from one Wikipedia 10K matrix each for English, French, and Chinese |
 
 Run state (`blocks/`, locks, worker files, sampled text) and `scale10k/` stay local.
 
