@@ -124,8 +124,9 @@ scripts/sync_hpc.sh sync node-a  # two-way sync of code and analysis results
 
 The script asks for your HPC user name once, or reads it from `MATHHPC_USER`. It uses your SSH keys
 if they work; otherwise it asks for the password once and keeps it in memory only. `.git`, `.venv`
-and `logs/` are not synced. All `*.npy` files, `results/matrices/`, `results/reproduction/*/blocks/`, and
-`results/scale10k/` are excluded in every mode (`sync`, `resync`, `push`, `pull`). Analysis JSON
+and `logs/` are not synced. `data/`, all `*.npy` and `*.npz` files, `results/matrices/`,
+`results/reproduction/*/blocks/`, `results/reproduction/samples.json`, `results/scale10k/`, and
+Wikipedia scaling blocks and sampled text are excluded in every mode (`sync`, `resync`, `push`, `pull`). Analysis JSON
 and figures outside the excluded directories, including `results/summary_cache/`, still sync. Fetch
 raw matrices separately if needed.
 
@@ -138,20 +139,16 @@ directories above: Unison child ignores do not protect against deleting an ances
 Do not use an old copy of the script, a separate Unison profile, or rsync with `--delete-excluded`
 for this cleanup. `.gitignore` alone does not protect files from synchronization.
 
-To preview local matrix files, run this **from the local repository**:
-
-```bash
-find results -type f -name '*.npy' -print
-```
-
-Once the corresponding files have been verified on node-b, delete only those local files:
-
-```bash
-find results -type f -name '*.npy' -delete
-```
-
-This leaves JSON metadata and other results in place. Local matrix-dependent analysis and
-checkpoint resumption require fetching the matrix data again.
+Large artifacts belong inside the node-c checkout at `/export/hibiki/CMSC723`,
+under their existing `data/` and `results/` paths. They are not organized by date.
+Keep matrices together with their matching JSON metadata, sampled inputs and
+checkpoint progress. Git exclusions and the sync exclusions above keep these
+artifacts on node-c. `.artifact-migration/` is also excluded from Git and sync;
+it holds temporary transfer files and verification manifests, not a separate
+permanent data store. Before removing another node's copy, read back the node-c
+file and verify its SHA-256, then check the source hash again and remove only
+that exact file. Local analysis and checkpoint resumption require retrieving
+the relevant data from node-c.
 
 ## What is computed
 

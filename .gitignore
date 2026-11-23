@@ -11,7 +11,9 @@ __pycache__/
 # Large or regenerable artifacts
 data/
 logs/
+.artifact-migration/
 results/**/*.npy
+results/source_variants/
 *.tmp
 
 # Resumable experiment state and sampled source text (kept locally)
