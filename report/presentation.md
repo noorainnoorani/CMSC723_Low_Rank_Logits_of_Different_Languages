@@ -13,6 +13,11 @@ style: |
   .small { font-size: 17.5px; }
   .source { font-size: 10.5px; color: #5f6b76; line-height: 1.15; margin-top: 2px; }
   .figure { text-align: center; }
+  section.controls { font-size: 24px; padding: 32px 48px; }
+  section.controls h1 { font-size: 1.35em; margin: 0 0 12px; }
+  section.controls .figure p { margin: 0; }
+  section.controls ul { margin: 12px 0 8px; }
+  section.controls li { margin: 0.15em 0; }
 ---
 
 # Does LLM output dimensionality differ across languages?
@@ -532,8 +537,6 @@ ul { font-size: 0.64em; margin-top: 8px; }
 # Result 3d: why ja, zh, and ko stay low at step 0
 
 <div class="ex"><b>en</b> <span class="tk">Tok</span><span class="tk">yo</span><span class="tk">␣is</span><span class="tk">␣the</span><span class="tk">␣capital</span><span class="tk">␣of</span><span class="tk">␣Japan</span><span class="tk">.</span> <span class="gl">30 chars → 8 tokens · English baseline.</span></div>
-<div class="ex"><b>ja</b> <span class="tk fr">東<sub>2</sub></span><span class="tk">京</span><span class="tk">は</span><span class="tk">日</span><span class="tk">本</span><span class="tk">の</span><span class="tk">首</span><span class="tk">都</span><span class="tk">で</span><span class="tk">あ</span><span class="tk">る</span><span class="tk">。</span> <span class="gl">12 chars → 13 tokens · Tokyo is the capital of Japan.</span></div>
-<div class="ex"><b>ja</b> <span class="tk">私</span><span class="tk">は</span><span class="tk fr">猫<sub>3</sub></span><span class="tk">が</span><span class="tk">好</span><span class="tk">き</span><span class="tk">です</span><span class="tk">。</span> <span class="gl">9 chars → 10 tokens · I like cats.</span></div>
 <div class="ex"><b>zh</b> <span class="tk">北京</span><span class="tk">是</span><span class="tk">中国</span><span class="tk">的</span><span class="tk">首</span><span class="tk">都</span><span class="tk">。</span> <span class="gl">9 chars → 7 tokens · Beijing is the capital of China.</span></div>
 <div class="ex"><b>zh</b> <span class="tk">我</span><span class="tk fr">喜<sub>2</sub></span><span class="tk fr">欢<sub>2</sub></span><span class="tk fr">猫<sub>3</sub></span><span class="tk">。</span> <span class="gl">5 chars → 9 tokens · I like cats.</span></div>
 <div class="ex"><b>ko</b> <span class="tk">서</span><span class="tk fr">울<sub>2</sub></span><span class="tk">은</span><span class="tk">␣대</span><span class="tk">한</span><span class="tk fr">민<sub>2</sub></span><span class="tk fr">국<sub>2</sub></span><span class="tk">의</span><span class="tk">␣수</span><span class="tk">도</span><span class="tk">다</span><span class="tk">.</span> <span class="gl">14 chars → 15 tokens · Seoul is the capital of South Korea.</span></div>
@@ -541,7 +544,7 @@ ul { font-size: 0.64em; margin-top: 8px; }
 <div class="ex"><b>km</b> <span class="tk fr">ភ<sub>2</sub></span><span class="tk fr">្ន<sub>2</sub></span><span class="tk fr">ំ<sub>2</sub></span><span class="tk fr">ព<sub>2</sub></span><span class="tk fr">េ<sub>2</sub></span><span class="tk fr">ញ<sub>2</sub></span><span class="tk fr">ជ<sub>2</sub></span><span class="tk fr">ារ<sub>2</sub></span><span class="tk fr">ាជ<sub>2</sub></span><span class="tk fr">ធ<sub>2</sub></span><span class="tk fr">ាន<sub>2</sub></span><span class="tk fr">ី<sub>2</sub></span><span class="tk fr">ន<sub>2</sub></span><span class="tk fr">ៃ<sub>2</sub></span><span class="tk fr">ក<sub>2</sub></span><span class="tk fr">ម<sub>2</sub></span><span class="tk fr">្ព<sub>2</sub></span><span class="tk fr">ុ<sub>2</sub></span><span class="tk fr">ជ<sub>2</sub></span><span class="tk">ា</span><span class="tk fr">។<sub>2</sub></span> <span class="gl">26 chars → 41 tokens · Phnom Penh is the capital of Cambodia.</span></div>
 <div class="ex"><b>te</b> <span class="tk fr">హ<sub>2</sub></span><span class="tk fr">ై<sub>2</sub></span><span class="tk fr">ద<sub>2</sub></span><span class="tk fr">ర<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">బ<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">ద<sub>2</sub></span><span class="tk fr">్<sub>2</sub></span><span class="tk fr">␣త<sub>2</sub></span><span class="tk fr">ె<sub>2</sub></span><span class="tk fr">ల<sub>2</sub></span><span class="tk fr">ం<sub>2</sub></span><span class="tk fr">గ<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">ణ<sub>2</sub></span><span class="tk fr">␣ర<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">జ<sub>2</sub></span><span class="tk fr">ధ<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">న<sub>2</sub></span><span class="tk fr">ి<sub>2</sub></span><span class="tk">.</span> <span class="gl">26 chars → 47 tokens · Hyderabad is the capital of Telangana.</span></div>
 
-- **Whole tokens coexist with byte splits:** ja/zh retain kana, kanji, and word tokens. ko retains 서, 은, 의, 한다 alongside split syllables 울, 민, 국.
+- **Whole tokens coexist with byte splits:** zh retains character and word tokens. ko retains 서, 은, 의, 한다 alongside split syllables 울, 민, 국.
 - **Fragments remain diverse:** zh has 392 distinct fragment types; ja and ko each have 362, compared with 62–82 in km/te.
 - **Token diversity fits the contrast:** ja/zh/ko have 496/578/345 effective types, versus 20–26 in te/km. ko has 51% byte fragments but step-0 α = **0.173**. The mechanism remains a hypothesis.
 
@@ -754,7 +757,7 @@ li { margin-top: 6px; }
 - English has the lowest raw α across models at $n=2000$ with token windows
 - Length controls and the untrained baseline change how language differences can be interpreted
 - **A general lower-resource → lower-rank relationship is not established**
-- At $n=300$, language orderings hold across sampling seeds (1B: 100 seeds, 7B: 10); $n=2000$ results remain single-seed point estimates
+- Sampling replication covers $n=300$ (1B: 100 seeds; 7B: 10) and OLMo-2 1B token windows at $n=2000$ (20 languages, 10 seeds); other main conditions remain single-seed
 
 <span class="small">Full results: [report/REPORT.md](REPORT.md); methods: [report/APPENDIX.md](APPENDIX.md). Figures from that report and results/figures.</span>
 
@@ -769,7 +772,7 @@ li { margin-top: 6px; }
 
 </div>
 
-<span class="small">OLMo-2 1B · Wikipedia · 12–48-token windows · $n=300$, $k=50$, bf16 · seeds 0–99 per language (2,300 matrices, 23 languages: the 13 seed-study languages plus the 10 added in Result 3b). **X:** language; **Y:** raw α. Dots show all seed estimates; boxes show quartiles and medians.</span>
+<span class="small">OLMo-2 1B · Wikipedia · 12–48-token windows · $n=300$, $k=50$, bf16 · seeds 0–99 per language (2,300 matrices, 23 languages). **X:** language, ordered by this reference condition's mean α; the same order is used for the other seed figures. **Y:** raw α. Dots show all seed estimates; boxes show quartiles and medians.</span>
 
 - Median α: en 0.376 < fr, es, de, ru 0.40–0.41 < the other 18 languages 0.475–0.561 (yo highest, then so 0.552).
 - English is lowest in 96 of 100 seeds (fr or es in the rest); yo or so is highest in 98.
@@ -787,7 +790,7 @@ li { margin-top: 6px; }
 
 - All seed estimates are retained, including these selected extremes.
 - Spectra and sampled inputs have not been inspected here; the cause is unresolved.
-- Replication covers one checkpoint at $n=300$; $n=2000$ results remain single-seed estimates.
+- These examples concern $n=300$; a separate OLMo-2 1B $n=2000$ check now covers 20 languages and 10 seeds (supplement below).
 
 <span class="small">Source: [per-seed CSV](../results/seed_variability/token_window_alpha_100seeds.csv). Protocol and summary: final supplement in [REPORT.md](REPORT.md).</span>
 
@@ -807,6 +810,201 @@ li { margin-top: 6px; }
 - 7B α is lower than 1B for most languages (−0.026 to −0.069), but not for ha (+0.020), hy, my (≈0), lo, or zh (−0.01); across-seed SD 0.004–0.013.
 
 <span class="small">Source: per-seed CSVs, [13 languages](../results/seed_variability/token_window_alpha_7b_10seeds.csv) and [10 added](../results/seed_variability/token_window_alpha_7b_10seeds_extra.csv).</span>
+
+---
+
+<!-- _class: controls -->
+
+# Supplement: controls and robustness checks
+
+| Check | Model | Languages | Sampling seeds | n |
+| --- | --- | ---: | ---: | ---: |
+| Reference: 12–48-token windows | OLMo-2 1B | 23 | 100 | 300 |
+| Character-window control | OLMo-2 1B | 23 | 10 | 300 |
+| Fixed H = F = 48 tokens | OLMo-2 1B | 13 | 300 | 300 |
+| Model control: token windows | Qwen3-0.6B-Base | 23 | 10 | 300 |
+| Fixed H = F = 48 tokens | Qwen3-0.6B-Base | 23 | 10 | 300 |
+| Larger-matrix replication | OLMo-2 1B | 20 | 10 | 2,000 |
+
+- **Comparisons below use seeds 0–9 per condition:** points = medians; bars = observed min–max, not confidence intervals.
+- **One language order across seed figures:** increasing mean α in OLMo-2 1B, n=300, 100 token-window seeds. Missing conditions leave blank positions.
+- The checkpoint is fixed within each condition. Equal seed labels do **not** mean matched texts across protocols or models.
+
+<span class="small">Wikipedia · k=50 · bf16 · raw α, same spectral fit. Additional checks: k sensitivity, top-k probability coverage, step-0 size scaling and cross-language sampling tests.</span>
+
+---
+
+<!-- _class: controls -->
+
+# Supplement: character-window control
+
+<div class="figure">
+
+![height:310px](figures/supp/S12_character_control.png)
+
+</div>
+
+- **Protocol matters:** median language orderings correlate at ρ = 0.67 across 23 languages.
+- Character-minus-token median α ranges from **−0.037 to +0.106**: ja decreases, while am, lo and hy increase substantially.
+
+<span class="small">OLMo-2 1B · n=300 · seeds 0–9 per condition. Character protocol: a 200-character window cut at 50–200 characters; token protocol: a 48-token window cut at 12–48 tokens. Different sampled texts and token lengths; this comparison does not isolate a single cause.</span>
+
+<div class="source">Data: results/seed_variability/char_alpha_10seeds.csv; token_window_alpha_100seeds{,_extra}.csv · Figure: scripts/report/fig_supp_controls.py</div>
+
+---
+
+<!-- _class: controls -->
+
+# Supplement: fixed-length control, OLMo-2 1B
+
+<div class="figure">
+
+![height:310px](figures/supp/S13_fixed48_olmo_control.png)
+
+</div>
+
+- With **48 tokens in each history and future**, α still differs across languages; equal token counts do not remove the language contrast.
+- Fixed-minus-window medians: **te +0.162, km +0.089, sw −0.069**. The shift is not uniform across languages.
+
+<span class="small">23 reference language positions; the fixed-length control has results for 13 languages and leaves the other positions blank. n=300 · seeds 0–9 plotted per condition; 300 fixed-length seeds per completed language are available. Fixed H=F=48 uses longer contexts and different texts. Bars show min–max, not confidence intervals.</span>
+
+<div class="source">Data: results/seed_variability/fixed48_alpha_all.csv; token_window_alpha_100seeds{,_extra}.csv · Figure: scripts/report/fig_supp_controls.py</div>
+
+---
+
+<!-- _class: controls -->
+
+# Supplement: model control with Qwen3-0.6B
+
+<div class="figure">
+
+![height:310px](figures/supp/S14_qwen_token_control.png)
+
+</div>
+
+- With the same token-window protocol, language medians correlate at **ρ = 0.78** across the two checkpoints.
+- Qwen has a smaller median α range (**0.108 vs. 0.187**) and lower α for 17 of 23 languages; English is lowest in both sets of medians.
+
+<span class="small">23 languages · n=300 · 12–48-token windows · seeds 0–9 per model. Token counts follow the same rule, but tokenizers, sampled texts, parameter counts and training differ. This is a checkpoint comparison, not a controlled model-size intervention.</span>
+
+<div class="source">Data: results/seed_variability/qwen3-0.6b_token_window_alpha_10seeds.csv; token_window_alpha_100seeds{,_extra}.csv · Figure: scripts/report/fig_supp_controls.py</div>
+
+---
+
+<!-- _class: controls -->
+
+# Supplement: fixed-length control, Qwen3-0.6B
+
+<div class="figure">
+
+![height:310px](figures/supp/S14_qwen_fixed48_control.png)
+
+</div>
+
+- Qwen's language ordering changes strongly with the protocol: **ρ = 0.10** between token-window and fixed-length medians.
+- Fixed-minus-window median α: **my +0.121, so −0.087**. A language ranking from one protocol does not transfer automatically.
+
+<span class="small">23 languages · n=300 · seeds 0–9 per condition. H=F=48 versus a 48-token window split at 12–48 tokens. Input lengths and sampled texts both change; the differences do not isolate tokenization or training-resource effects. Bars show observed min–max.</span>
+
+<div class="source">Data: results/seed_variability/qwen3-0.6b_{token_window,fixed48}_alpha_10seeds.csv · Figure: scripts/report/fig_supp_controls.py</div>
+
+---
+
+<!-- _class: controls -->
+
+# Supplement: n=2,000 across 10 sampling seeds
+
+<div class="figure">
+
+![height:310px](figures/supp/S15_n2000_seed_control.png)
+
+</div>
+
+- All 20 language medians increase from n=300 to n=2,000 (**+0.003 to +0.085**); language ordering correlates at **ρ = 0.92**.
+- The median α range shrinks from **0.187 to 0.111**. English is lowest in all 10 n=2,000 seeds; within-language SD is 0.0016–0.0050.
+
+<span class="small">OLMo-2 1B · 12–48-token windows · seeds 0–9 at each size. All 23 language positions are retained: n=2000 results are unavailable for Amharic (am), Lao (lo) and Zulu (zu), leaving their orange positions blank. Comparisons use the 20 shared languages. Separate samples at each n; bars show text-sampling min–max, not uncertainty across model initializations.</span>
+
+<div class="source">Data: results/seed_variability/token_window_alpha_n2000.csv; token_window_alpha_100seeds{,_extra}.csv · Figure: scripts/report/fig_supp_controls.py</div>
+
+---
+
+<!-- _class: controls -->
+
+# Supplement: sensitivity to the number of columns k
+
+<div class="figure">
+
+![height:320px](figures/supp/S16_k_sensitivity.png)
+
+</div>
+
+- **k=1 differs from larger k.** Over k=5–50, the range of each language's median α is at most 0.036.
+- The largest median changes are my (0.036), hy (0.030) and si (0.029); en/fr/de/es/ru each vary by at most 0.008.
+
+<span class="small">OLMo-2 1B · 23 languages × 100 seeds · n=300 · token windows. Eleven k values from 1 to 50. Each curve uses median α across seeds. Columns are subsets of the saved k=50 matrices; no new inference. Changing k also changes matrix width.</span>
+
+<div class="source">Data: results/k_sweep/token_window_n300_alpha_vs_k.csv · Figure: scripts/report/fig_supp_controls.py</div>
+
+---
+
+<!-- _class: controls -->
+
+# Supplement: top-k probability coverage differs by language
+
+<div class="figure">
+
+![height:310px](figures/supp/S17_topk_coverage.png)
+
+</div>
+
+- Mean **top-50 coverage ranges from 58.3% (ha) to 98.4% (te)**; English is 80.8%. Equal k does not mean equal probability coverage.
+- This measures candidate selection under the **future-only context**; it does not establish coverage after adding each history, or convert restricted KL into full-vocabulary KL.
+
+<span class="small">OLMo-2 1B · n=300 · 23 languages × 100 seeds; means over futures and seeds. Recomputed top-50 sets exactly match stored sets for 89.3% of futures overall; the mismatches remain undiagnosed. Coverage is a diagnostic, not exact validation of every saved column set.</span>
+
+<div class="source">Data: results/k_sweep/topk_coverage_n300.csv · Method: scripts/k_sweep/topk_coverage.py · Figure: scripts/report/fig_supp_controls.py</div>
+
+---
+
+<!-- _class: controls -->
+
+# Supplement: step-0 control for reproduction size scaling
+
+<div class="figure">
+
+![height:280px](figures/supp/S18_step0_reproduction_scaling.png)
+
+</div>
+
+- On the same reproduction samples, raw α increases with size for **both checkpoints**: step 0, 0.175 → 0.359; trained, 0.412 → 0.526 (n=300 → 10,000).
+- The trained-minus-step-0 gap narrows from **0.238 to 0.167**. A size-related rise in α already occurs before training.
+
+<span class="small">OLMo-2 1B · OLMo-mix wiki reproduction · 29 nested sizes · seed 0 · k=50 · bf16. Same histories, futures and prefix; checkpoint-specific top-k. Futures = min(n, 9,929). One initialization and sampled draw; finite-size evidence, not asymptotic convergence.</span>
+
+<div class="source">Data: results/reproduction_scaling/{olmo1b,olmo1b-ckpt0}/alpha_scaling.csv · Figure: scripts/report/fig_supp_controls.py</div>
+
+---
+
+<!-- _class: controls -->
+
+# Supplement: language differences versus sampling variation
+
+| Token windows, n=300 | OLMo-2 1B | OLMo-2 7B |
+| --- | ---: | ---: |
+| Languages / seeds per language | 23 / 100 | 23 / 10 |
+| Median within-language seed SD | 0.011 | 0.008 |
+| SD of language means | 0.048 | 0.050 |
+| Kruskal–Wallis H | 1,932 | 220 |
+| Kruskal–Wallis p | < 10⁻³⁰⁰ | 1.5 × 10⁻³⁴ |
+| Welch + Holm significant pairs | 228 / 253 | 212 / 253 |
+
+- Many language differences exceed the observed text-sampling spread at this n; some nearby language pairs remain unresolved.
+- Tests condition on these checkpoints, corpora and protocol. Reused articles can reduce independence; seed spread does not measure training or cross-corpus uncertainty.
+
+<span class="small">Two-sided Welch tests; Holm correction over 253 language pairs within each model, family-wise α=0.05. Significance concerns the seed-level fitted α values, not individual matrix entries.</span>
+
+<div class="source">Data: results/tables/language_stats.md; language_pairs_{1b,7b}_n300.csv · Method: scripts/report/language_stats.py</div>
 
 ---
 
