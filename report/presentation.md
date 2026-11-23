@@ -1150,3 +1150,22 @@ section.result9 li { margin: 0.10em 0; }
 
 - OLMo-2 1B, six languages, seed 0; checkpoint rows matched by language and protocol.
 - Correlations are exploratory; Δα does not isolate input or tokenizer effects.
+
+---
+
+# Resource availability and α: summary
+
+OLMo-2 1B · 23 languages · n=300 · token-window sampling
+
+| Common Crawl language share vs. | Spearman ρ | p-value |
+| --- | ---: | ---: |
+| Untrained α (step 0) | −0.285 | 0.188 |
+| Trained α | −0.618 | 0.00169 |
+| Δα (trained − untrained) | +0.074 | 0.737 |
+
+- **Trained α is negatively correlated with resource share.**
+- **No evidence of a monotonic association between resource share and Δα.**
+
+<span class="small">Each checkpoint: median over 5 seeds; Δα is the difference of checkpoint medians. Exploratory, unadjusted p-values. Common Crawl share is a resource proxy; association does not establish causation.</span>
+
+<div class="source">Data: results/tables/resource_checkpoints_n300.csv · statistics: results/tables/resource_checkpoints_n300_stats.csv</div>
