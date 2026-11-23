@@ -255,6 +255,37 @@ Corpora, window sampling, and prefixes differ, and each curve uses one draw;
 their difference does not isolate a corpus effect. See the
 [reproduction scaling run notes](../results/reproduction_scaling/README.md).
 
+### 2c. Language differences exceed sampling-seed variation at n=300
+
+We reran the seed-level analysis using the corrected `alpha` column, with 23 languages,
+12–48-token windows, k=50 and bf16. Here n=300 is the number of histories and futures per
+matrix; the independent observations assumed by the tests are the fitted α values across
+sampling seeds, not the matrix entries or singular values.
+
+| Model | Seeds per language | Kruskal–Wallis H | p | Welch + Holm significant pairs | Mann–Whitney + Holm significant pairs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| OLMo-2 1B | 100 | 1932 | < 1e-300 | 228 / 253 | 226 / 253 |
+| OLMo-2 7B | 10 | 220 | 1.5e-34 | 212 / 253 | 201 / 253 |
+
+Pairwise tests are two-sided, with Holm correction over all 253 pairs within each model
+(family-wise level 0.05). Welch tests differences in means; the rank-based sensitivity test
+addresses distributional differences. The broad conclusion survives both tests, but individual
+pair decisions can differ. For the six main languages, 13/15 pairs differ for 1B under the
+23-language correction: sw–km and km–zh do not. For 7B, 12/15 differ; ja–te, te–sw, and sw–km
+do not. Failure to reject is not evidence of equivalence.
+
+For 1B, the median within-language seed SD is 0.011, compared with 0.048 for the SD of language
+means. Thus the evidence supports cross-language differences conditional on these models,
+corpora, matrix size and sampling protocol. Identical seed labels do not identify parallel
+texts across languages. Article reuse and shared random-number streams limit the independence
+assumption; these tests do not quantify uncertainty over new corpora, model initializations,
+or larger matrices. Pairwise 95% intervals are pointwise, not multiplicity-adjusted.
+
+Full results and reproducible commands: [statistical analysis](../results/tables/language_stats.md),
+`scripts/report/language_stats.py`. Test definitions follow the SciPy documentation for
+[Kruskal–Wallis](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.kruskal.html)
+and [Welch's test](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.ttest_ind.html).
+
 ## 3. What is present before training?
 
 ### 3a. Six main languages at n=2000
@@ -325,7 +356,7 @@ under results/tokenization/. These runs are separate from the main experiment gr
 | am | Ge'ez | 98% | 719 | 21 | 0.41 | 0.49 |
 
 **Bold** = the six main languages. Tokenizer statistics come from seed-0 n=300 character-window samples
-(600 texts per language). A byte fragment is a token that decodes to U+FFFD on its own. Effective types
+(600 texts per language). A byte fragment is a token that decodes to U+FFFD on its own. The percentage is the share of token occurrences, not the percentage of characters split. Effective types
 is $2^H$, where $H$ is the entropy (bits) of the token-frequency distribution. α is the median over
 sampling seeds 0–4 for every language and checkpoint.
 
@@ -361,10 +392,10 @@ ja, zh, and ko have 38%, 52%, and 51% byte fragments, respectively, but step-0 �
   국). Its samples contain 362 distinct fragment types and 345 effective token types, despite 51%
   of tokens being byte fragments. Its low step-0 α (0.173) therefore extends the ja/zh comparison
   to Hangul; fragmentation alone does not account for the difference from km/te.
-- Split Han characters (used in Chinese and Japanese) still give varied pieces. About 21,000 Han
-  code points produce 392 distinct
-  fragment types in zh and 362 in ja. Khmer and Telugu each occupy a 128-code-point block, so almost
-  every character starts with the same piece; their samples use 62–82 fragment types.
+- Split Han characters (used in Chinese and Japanese) still give varied pieces: the observed
+  samples contain 392 distinct fragment types in zh and 362 in ja, versus 62–82 in km/te.
+  Nearby code points can share UTF-8 prefixes, but actual token sharing also depends on BPE
+  merges and context; script block size alone does not determine token concentration.
 - The quantity that separates the groups is the frequency-weighted diversity of tokens: 14–26
   effective types for the eight byte-split scripts, 57–1,401 for the others, including ja (496),
   zh (578), and ko (345). Over 23 languages, step-0 α has Spearman ρ = −0.77 with effective types and 0.68 with
@@ -403,6 +434,28 @@ $PL=\varepsilon PZ$, where $P=I-\mathbf1\mathbf1^\top/n$: changing $\varepsilon>
 change the centered spectral shape or centered fitted α. Establishing the proposed mechanism requires showing
 that repeated fragments reduce independent variation directions or change the actual model's spectral
 shape, beyond adding a common component or shrinking all variation.
+
+**Sensitivity check of the explanation.** Recomputing correlations from the committed
+23-language table gives step-0 Spearman ρ=+0.680 with fragment share and −0.766 with effective
+token types. Excluding ja/zh/ko gives +0.845 and −0.823 (20 languages), consistent with the
+meeting's observation. However, within the eight heavily fragmented scripts these correlations
+are only +0.262 and −0.310; within the other fifteen languages they are −0.046 and −0.257.
+All four within-group unadjusted p-values exceed 0.35. Small groups and restricted predictor
+ranges limit these checks, but the pooled association largely reflects separation between
+script groups, rather than an established within-group dose-response relationship.
+These are exploratory subsets, not independent confirmatory tests. See
+[recomputed sensitivity table](../results/tables/tokenization_sensitivity.csv), generated by
+`scripts/report/tokenization_sensitivity.py`.
+
+There is also a protocol mismatch: tokenizer diversity was measured on seed-0 character-window
+texts, whereas these α values come from token-window matrices. The next discriminating experiment
+should measure fragment repetition and centered input/hidden-state spectra on the exact same
+histories and futures as the logit matrices. A length-matched control that selectively varies
+shared-fragment repetition, with a random-token control and multiple random initializations,
+would test whether repetition changes spectral shape beyond a common offset. Such synthetic
+inputs would test a mechanism, not preserve natural-language meaning. No such intervention was
+run in this analysis. Current evidence supports token concentration as a plausible explanation,
+not a demonstrated causal account of low-rank logits.
 
 ### 3d. Token diversity before training; resources after?
 

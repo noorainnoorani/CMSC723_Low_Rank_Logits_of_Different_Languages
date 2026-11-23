@@ -11,25 +11,27 @@ Questions, one section each in the output:
   4. Is alpha above 0.5?                          per-language mean with a 95% t interval
 
 Run from the repository root:
-    .venv/bin/python scripts/report/language_stats.py
+    python3 scripts/report/language_stats.py
 Writes results/tables/language_stats.md and one results/tables/language_pairs_<dataset>.csv per dataset.
 """
 from itertools import combinations
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from scipy import stats
 
-from lrm.config import ROOT, TABLES
+ROOT = Path(__file__).resolve().parents[2]
+TABLES = ROOT / "results" / "tables"
 
 SEEDS_DIR = ROOT / "results" / "seed_variability"
 # name -> CSV files with columns lang, seed, alpha (all: token window 12-48, bf16, k=50).
 DATASETS = {
     "OLMo-2 1B, n=300": ["token_window_alpha_100seeds.csv", "token_window_alpha_100seeds_extra.csv"],
     "OLMo-2 7B, n=300": ["token_window_alpha_7b_10seeds.csv", "token_window_alpha_7b_10seeds_extra.csv"],
-    "OLMo-2 1B, n=2000": ["token_window_alpha_n2000.csv"],
 }
-RANKING_PAIRS = [("OLMo-2 1B, n=300", "OLMo-2 7B, n=300"), ("OLMo-2 1B, n=300", "OLMo-2 1B, n=2000")]
+RANKING_PAIRS = [("OLMo-2 1B, n=300", "OLMo-2 7B, n=300")]
+# n=2000 currently has incomplete seed coverage; keep inference scoped to n=300.
 LEVEL = 0.05          # family-wise error rate for the pairwise tests
 BOOTSTRAP = 2000      # resamples for the ranking-stability interval
 RNG = np.random.default_rng(0)
@@ -42,7 +44,13 @@ def load(files):
     if not all(p.exists() for p in paths):
         return None
     d = pd.concat([pd.read_csv(p)[["lang", "seed", "alpha"]] for p in paths], ignore_index=True)
-    return d.dropna(subset=["alpha"])
+    if d[["lang", "seed"]].isna().any().any() or d.duplicated(["lang", "seed"]).any():
+        raise ValueError(f"Missing or duplicate language/seed identifiers in {files}")
+    if not np.isfinite(d.alpha.to_numpy()).all():
+        raise ValueError(f"Non-finite alpha in {files}")
+    if (d.groupby("lang").size() < 5).any():
+        raise ValueError(f"At least five seeds per language are required: {files}")
+    return d
 
 
 def by_language(d):
@@ -84,10 +92,14 @@ def pairwise(groups):
         test = stats.ttest_ind(groups[b], groups[a], equal_var=False)
         ci = test.confidence_interval(0.95)
         rows.append(dict(lang_a=a, lang_b=b, diff=groups[b].mean() - groups[a].mean(),
-                         ci_low=ci.low, ci_high=ci.high, p=test.pvalue))
+                         ci_low=ci.low, ci_high=ci.high, p=test.pvalue,
+                         p_mwu=stats.mannwhitneyu(groups[b], groups[a],
+                                                 alternative="two-sided", method="asymptotic").pvalue))
     table = pd.DataFrame(rows)
     table["p_holm"] = holm(table.p)
     table["significant"] = table.p_holm < LEVEL
+    table["p_mwu_holm"] = holm(table.p_mwu)
+    table["significant_mwu"] = table.p_mwu_holm < LEVEL
     return table
 
 
@@ -132,15 +144,20 @@ def section_pairs(data):
     lines = ["## 2. Which pairs of languages differ?", "",
              f"Welch t-test for every pair, Holm-corrected over all pairs within a dataset (family-wise α = {LEVEL}). "
              "The full tables are in `results/tables/language_pairs_<dataset>.csv`. "
-             "Below, languages are sorted by mean α and each row compares a language with the next one up: "
-             "if neighbours are distinguishable, the whole ordering is resolved.", ""]
+             "Confidence intervals are pointwise, not simultaneous; significance uses adjusted p-values. "
+             "Below, languages are sorted by mean α and each row compares adjacent means. "
+             "Non-significance does not establish equivalence. "
+             "Mann–Whitney U (two-sided, asymptotic with tie and continuity corrections), separately "
+             "Holm-corrected, checks distributional differences as a sensitivity analysis; it is not a test of equal means.", ""]
     for name, groups in data.items():
         table = pairwise(groups)
         slug = name.lower().replace("olmo-2 ", "").replace(", n=", "_n").replace(" ", "")
         table.to_csv(TABLES / f"language_pairs_{slug}.csv", index=False, float_format="%.6g")
         means = {l: x.mean() for l, x in groups.items()}
         lines += [f"### {name}", "",
-                  f"{table.significant.sum()} of {len(table)} pairs differ after correction.", "",
+                  f"{table.significant.sum()} of {len(table)} pairs differ after correction. "
+                  f"Mann–Whitney sensitivity: {table.significant_mwu.sum()}/{len(table)}; "
+                  f"both tests: {(table.significant & table.significant_mwu).sum()}/{len(table)}.", "",
                   "| lower | higher | mean α (lower → higher) | difference [95% CI] | Holm p | differ? |",
                   "|---|---|---|---|---|---|"]
         order = list(groups)
@@ -183,6 +200,7 @@ def section_half(data):
 
 
 def main():
+    TABLES.mkdir(parents=True, exist_ok=True)
     data = {}
     for name, files in DATASETS.items():
         d = load(files)
@@ -196,8 +214,12 @@ def main():
              "**Scope.** Seeds resample histories and futures only; the model, tokenizer, matrix size and fit are fixed. "
              "Significance here means a difference is larger than sampling noise for this model and n; "
              "it does not show that the difference generalizes to other models or to larger n. "
-             "In languages with few Wikipedia articles, different seeds can reuse articles, "
-             "so their seed spread may understate the sampling variability.", ""]
+             "Here n=300 denotes histories and futures per matrix, not 300 independent observations: "
+             "each fitted seed-level α is one observation. The current alpha column is used, never alpha_legacy. "
+             "Cross-language tests treat separately sampled language corpora as independent; identical seed "
+             "numbers do not identify translated or paired texts. Results are conditional on the fixed cached corpora. "
+             "Article reuse and a shared random-number stream can limit an independence interpretation; "
+             "these tests do not quantify uncertainty over new corpora or training initializations.", ""]
     lines += section_overall(data) + [""] + section_pairs(data) + section_ranking(data) + [""] + section_half(data)
     out = TABLES / "language_stats.md"
     out.write_text("\n".join(lines))
