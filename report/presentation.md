@@ -434,6 +434,21 @@ $$\log\sigma_{i+1} = c - \alpha\log\frac{i}{n} + \beta\log\frac{n-i}{n},\qquad i
 
 ---
 
+# Wikipedia size scaling: en, zh, fr
+
+<div class="figure">
+
+![height:320px](figures/main/fig_wikipedia_scaling_by_language.png)
+
+</div>
+
+- **29 nested sizes per language:** n=10–10,000; raw α; one seed.
+- **n=10,000:** en **0.508**, zh **0.572**, fr **0.514**; en and fr are close, while zh remains higher.
+
+<span class="small">OLMo-2 1B · Wikipedia · 12–48-token windows · k=50 · bf16. Each language uses one nested draw. Increasing n does not control history diversity or establish asymptotic convergence.</span>
+
+---
+
 # Result 3a: language differences before training
 
 <div class="figure">

@@ -226,25 +226,29 @@ two of six languages), so the model-size observation depends
 on scale and metric. Differences in training and checkpoint design prevent a parameter-count-only
 causal interpretation.
 
-### 2a. Nested English Wikipedia size scaling
+### 2a. Nested Wikipedia size scaling: English, Chinese, and French
 
-![English Wikipedia α versus n; only completed sizes are shown, and the title identifies a partial or complete curve.](figures/main/fig_wikipedia_english_scaling.png)
+![Raw α versus n for English, Chinese, and French Wikipedia, with all 29 sizes completed in each language.](figures/main/fig_wikipedia_scaling_by_language.png)
 
 This follow-up constructs one 10,000-history × (10,000-future × 50-candidate)
-OLMo-2 1B matrix from `wikimedia/wikipedia`, `20231101.en`, using the same
+OLMo-2 1B matrix per language from `wikimedia/wikipedia`, `20231101.en`,
+`20231101.zh`, and `20231101.fr`, using the same
 12–48-token windows and separator prefix as the multilingual experiments.
 It is separate from the OLMo-mix wiki paper reproduction. The 29 requested sizes
 run from n=10 to n=10,000, approximately eight per decade; every point uses an
 exact leading submatrix of the same draw, with fixed top-k columns and bf16
 inference. Spectra and corrected α fits are computed separately for each size.
-The figure updates as results finish; it includes raw and history-centered α.
-For this draw, n=300 gives α=0.381 and centered α=0.367. There is one sampling
-seed, and neither this finite size range nor very small-n fits establish
+The figure compares raw α, the statistic used in the paper reproduction.
+At n=300, α is 0.381 / 0.510 / 0.405 for en / zh / fr; at n=10,000 it is
+0.508 / 0.572 / 0.514. English and French are close at the largest size,
+while Chinese remains higher. There is one sampling seed per language;
+increasing n does not control the diversity of the sampled histories.
+Neither this finite size range nor very small-n fits establish
 asymptotic behavior. See the [run notes](../results/wikipedia_scaling/README.md).
 
 ### 2b. Comparison with the paper-reproduction draw
 
-![Raw and history-centered α versus history count for the two English draws; completed sizes only.](figures/main/fig_english_scaling_comparison.png)
+![Raw α versus history count for the two English draws; completed sizes only.](figures/main/fig_english_scaling_comparison_raw.png)
 
 The comparison reanalyzes the saved OLMo-mix wiki OLMo-2 1B reproduction
 matrix on HPC CPUs, using the same 29 requested history counts and corrected

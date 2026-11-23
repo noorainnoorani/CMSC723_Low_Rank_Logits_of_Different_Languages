@@ -13,8 +13,9 @@ Smaller matrices are exact leading `n × (50n)` submatrices of this draw, rather
 than independently sampled runs. They need not equal the older standalone samples.
 
 The size grid has 29 values from 10 through 10,000, approximately eight per
-decade, with n=300, 2000, 2500, and 5000 included. The plots show fitted **α vs n**,
-both raw and history-centered. Each spectrum uses a full float64 Gram
+decade, with n=300, 2000, 2500, and 5000 included. The plots show fitted **raw α vs n**,
+with en, zh, and fr overlaid in the main comparison. History-centered fits remain
+available in the spectrum files and CSVs as diagnostics. Each spectrum uses a full float64 Gram
 eigendecomposition and the current corrected fit; no KL computation is needed.
 This is one nested draw, without uncertainty across sampling seeds. The available
 range cannot establish asymptotic convergence or extrapolation to other languages.
@@ -43,6 +44,12 @@ To plot an available subset before completion:
 
 ```bash
 .venv/bin/python scripts/report/plot_wikipedia_scaling.py
+```
+
+To redraw the main comparison after generating each language's CSV:
+
+```bash
+.venv/bin/python scripts/report/plot_wikipedia_scaling.py --compare en zh fr
 ```
 
 From the local repository, `bash scripts/sync_wikipedia_scaling.sh` retrieves
