@@ -11,6 +11,7 @@ redraw the report figures without repeating inference or SVD.
 | `figures/` | Per-protocol spectra, KL curves, α vs. resource level (several are used in the slides) |
 | `measurements/`, `precision/` | Auxiliary measurements and the precision check |
 | `seed_variability/` | α across sampling seeds at n=300 (CSV, figures, saved spectra `*_sv.npz`) |
+| `k_sweep/` | α versus k (1–50) and top-k probability coverage for the n=300 token-window seed runs |
 | `tokenization/` | Matrix metadata and summaries for the 23-language step-0 / tokenization set |
 | `alpha_refit/` | Before/after α for the 2026-11-13 change to the paper's fit |
 | [`reproduction/`](reproduction/README.md) | Reproduction of the paper's spectra and low-rank KL on OLMo-mix (six models) |

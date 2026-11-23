@@ -24,6 +24,13 @@ skipped, so build scripts can be re-run safely.
 | `run_seed_variability_gpu.sh`, `run_seed_variability_extra.sh` | Distribute seed runs over GPUs; extra languages |
 | `plot_basic_seed_variability.py`, `refit_seed_csv.py` | Plot and refit α from saved spectra (`*_sv.npz`) |
 
+## k and top-k coverage (n=300 token windows)
+
+| Script | Purpose |
+|---|---|
+| `k_sweep/k_sweep_n300.py` | α for k=1–50 from the saved k=50 matrices (first k columns of each future; CPU) |
+| `k_sweep/export_futures.py`, `k_sweep/topk_coverage.py` | Probability covered by the top-k next tokens of each future, and its entropy (GPU) |
+
 ## Before training and tokenization (Result 3)
 
 | Script | Purpose |
