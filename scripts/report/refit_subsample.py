@@ -8,6 +8,7 @@ import argparse
 from multiprocessing import Pool
 import numpy as np
 import pandas as pd
+from lrm.arrays import load_array
 from lrm.analysis import effective_rank, fit_power_law, fit_power_law_centered, save_subsample_sv, subsample_stats
 from lrm.config import MATRIX_DIR
 from lrm.config import TABLES
@@ -32,7 +33,7 @@ def run(key):
     m, npy = pilot[key]
     path = SV_DIR / f"{m['tag']}.npz"
     if not path.exists():  # first run: SVD the same submatrices once and keep their spectra
-        save_subsample_sv(path, subsample_stats(np.load(npy), m["n_hist"], m["n_fut"], m["k"], reps=reps,
+        save_subsample_sv(path, subsample_stats(load_array(npy), m["n_hist"], m["n_fut"], m["k"], reps=reps,
                                                 return_sv=True))
     z = np.load(path)
     assert len(z["sv"]) == reps

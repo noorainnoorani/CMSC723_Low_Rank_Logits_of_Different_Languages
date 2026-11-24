@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 import yaml
 from scipy import stats
+from lrm.arrays import array_exists, load_array
 from lrm.analysis import summarize
 from lrm.config import EXPLORE_FIGS, MATRIX_DIR, ROOT, TABLES
 from lrm.runs import load_runs
@@ -28,13 +29,13 @@ def slug(text):
 cache = Path(args.matrices).parent / "summary_cache"; cache.mkdir(parents=True, exist_ok=True)
 rows, spectra, errors = [], {}, {}
 for meta, npy in load_runs(args.matrices, fixed_seeds=args.fixed_seeds):
-    if meta.get("dtype", "float32") == "float32" and npy.with_name(f"{meta['tag']}_bfloat16.npy").exists():
+    if meta.get("dtype", "float32") == "float32" and array_exists(npy.with_name(f"{meta['tag']}_bfloat16.npy")):
         continue  # every run is bf16; skip a leftover fp32 run of the same condition
     c = cache / f"{meta['tag']}.json"
     if c.exists() and c.stat().st_mtime > npy.stat().st_mtime:
         summ = json.loads(c.read_text())
     else:
-        summ = summarize(np.load(npy), meta["n_fut"], meta["k"])
+        summ = summarize(load_array(npy), meta["n_fut"], meta["k"])
         c.write_text(json.dumps(summ))
     key = (meta["protocol"], meta["model"], meta["n_hist"], meta["lang"], meta["seed"])
     spectra[key] = (np.array(summ["sv"]), np.array(summ["sv_centered"]))

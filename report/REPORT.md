@@ -226,25 +226,29 @@ two of six languages), so the model-size observation depends
 on scale and metric. Differences in training and checkpoint design prevent a parameter-count-only
 causal interpretation.
 
-### 2a. Nested English Wikipedia size scaling
+### 2a. Nested Wikipedia size scaling: English, Chinese, and French
 
-![English Wikipedia α versus n; only completed sizes are shown, and the title identifies a partial or complete curve.](figures/main/fig_wikipedia_english_scaling.png)
+![Raw α versus n for English, Chinese, and French Wikipedia, with all 29 sizes completed in each language.](figures/main/fig_wikipedia_scaling_by_language.png)
 
 This follow-up constructs one 10,000-history × (10,000-future × 50-candidate)
-OLMo-2 1B matrix from `wikimedia/wikipedia`, `20231101.en`, using the same
+OLMo-2 1B matrix per language from `wikimedia/wikipedia`, `20231101.en`,
+`20231101.zh`, and `20231101.fr`, using the same
 12–48-token windows and separator prefix as the multilingual experiments.
 It is separate from the OLMo-mix wiki paper reproduction. The 29 requested sizes
 run from n=10 to n=10,000, approximately eight per decade; every point uses an
 exact leading submatrix of the same draw, with fixed top-k columns and bf16
 inference. Spectra and corrected α fits are computed separately for each size.
-The figure updates as results finish; it includes raw and history-centered α.
-For this draw, n=300 gives α=0.381 and centered α=0.367. There is one sampling
-seed, and neither this finite size range nor very small-n fits establish
+The figure compares raw α, the statistic used in the paper reproduction.
+At n=300, α is 0.381 / 0.510 / 0.405 for en / zh / fr; at n=10,000 it is
+0.508 / 0.572 / 0.514. English and French are close at the largest size,
+while Chinese remains higher. There is one sampling seed per language;
+increasing n does not control the diversity of the sampled histories.
+Neither this finite size range nor very small-n fits establish
 asymptotic behavior. See the [run notes](../results/wikipedia_scaling/README.md).
 
 ### 2b. Comparison with the paper-reproduction draw
 
-![Raw and history-centered α versus history count for the two English draws; completed sizes only.](figures/main/fig_english_scaling_comparison.png)
+![Raw α versus history count for the two English draws; completed sizes only.](figures/main/fig_english_scaling_comparison_raw.png)
 
 The comparison reanalyzes the saved OLMo-mix wiki OLMo-2 1B reproduction
 matrix on HPC CPUs, using the same 29 requested history counts and corrected
@@ -377,8 +381,6 @@ sampling seeds 0–4 for every language and checkpoint.
 ja, zh, and ko have 38%, 52%, and 51% byte fragments, respectively, but step-0 α of
 0.166, 0.145, and 0.173. Example sentences under the OLMo-2 tokenizer (orange = a character split into byte-fragment tokens; subscript = number of tokens):
 
-<div class="ex"><b>ja</b> <span class="tk fr">東<sub>2</sub></span><span class="tk">京</span><span class="tk">は</span><span class="tk">日</span><span class="tk">本</span><span class="tk">の</span><span class="tk">首</span><span class="tk">都</span><span class="tk">で</span><span class="tk">あ</span><span class="tk">る</span><span class="tk">。</span> <span class="gl">12 chars → 13 tokens · Tokyo is the capital of Japan.</span></div>
-<div class="ex"><b>ja</b> <span class="tk">私</span><span class="tk">は</span><span class="tk fr">猫<sub>3</sub></span><span class="tk">が</span><span class="tk">好</span><span class="tk">き</span><span class="tk">です</span><span class="tk">。</span> <span class="gl">9 chars → 10 tokens · I like cats.</span></div>
 <div class="ex"><b>zh</b> <span class="tk">北京</span><span class="tk">是</span><span class="tk">中国</span><span class="tk">的</span><span class="tk">首</span><span class="tk">都</span><span class="tk">。</span> <span class="gl">9 chars → 7 tokens · Beijing is the capital of China.</span></div>
 <div class="ex"><b>zh</b> <span class="tk">我</span><span class="tk fr">喜<sub>2</sub></span><span class="tk fr">欢<sub>2</sub></span><span class="tk fr">猫<sub>3</sub></span><span class="tk">。</span> <span class="gl">5 chars → 9 tokens · I like cats.</span></div>
 <div class="ex"><b>ko</b> <span class="tk">서</span><span class="tk fr">울<sub>2</sub></span><span class="tk">은</span><span class="tk">␣대</span><span class="tk">한</span><span class="tk fr">민<sub>2</sub></span><span class="tk fr">국<sub>2</sub></span><span class="tk">의</span><span class="tk">␣수</span><span class="tk">도</span><span class="tk">다</span><span class="tk">.</span> <span class="gl">14 chars → 15 tokens · Seoul is the capital of South Korea.</span></div>
@@ -386,8 +388,8 @@ ja, zh, and ko have 38%, 52%, and 51% byte fragments, respectively, but step-0 �
 <div class="ex"><b>km</b> <span class="tk fr">ភ<sub>2</sub></span><span class="tk fr">្ន<sub>2</sub></span><span class="tk fr">ំ<sub>2</sub></span><span class="tk fr">ព<sub>2</sub></span><span class="tk fr">េ<sub>2</sub></span><span class="tk fr">ញ<sub>2</sub></span><span class="tk fr">ជ<sub>2</sub></span><span class="tk fr">ារ<sub>2</sub></span><span class="tk fr">ាជ<sub>2</sub></span><span class="tk fr">ធ<sub>2</sub></span><span class="tk fr">ាន<sub>2</sub></span><span class="tk fr">ី<sub>2</sub></span><span class="tk fr">ន<sub>2</sub></span><span class="tk fr">ៃ<sub>2</sub></span><span class="tk fr">ក<sub>2</sub></span><span class="tk fr">ម<sub>2</sub></span><span class="tk fr">្ព<sub>2</sub></span><span class="tk fr">ុ<sub>2</sub></span><span class="tk fr">ជ<sub>2</sub></span><span class="tk">ា</span><span class="tk fr">។<sub>2</sub></span> <span class="gl">26 chars → 41 tokens · Phnom Penh is the capital of Cambodia.</span></div>
 <div class="ex"><b>te</b> <span class="tk fr">హ<sub>2</sub></span><span class="tk fr">ై<sub>2</sub></span><span class="tk fr">ద<sub>2</sub></span><span class="tk fr">ర<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">బ<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">ద<sub>2</sub></span><span class="tk fr">్<sub>2</sub></span><span class="tk fr">␣త<sub>2</sub></span><span class="tk fr">ె<sub>2</sub></span><span class="tk fr">ల<sub>2</sub></span><span class="tk fr">ం<sub>2</sub></span><span class="tk fr">గ<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">ణ<sub>2</sub></span><span class="tk fr">␣ర<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">జ<sub>2</sub></span><span class="tk fr">ధ<sub>2</sub></span><span class="tk fr">ా<sub>2</sub></span><span class="tk fr">న<sub>2</sub></span><span class="tk fr">ి<sub>2</sub></span><span class="tk">.</span> <span class="gl">26 chars → 47 tokens · Hyderabad is the capital of Telangana.</span></div>
 
-- In these examples, kana and common kanji/hanzi are whole tokens, and zh also has multi-character word tokens (北京,
-  中国). Other characters (猫, 喜欢) are split.
+- The Chinese examples include whole-character and multi-character word tokens (北京,
+  中国), while other characters (猫, 喜欢) are split.
 - Korean also mixes whole tokens (서, 은, 의, 한다) with syllables split into byte pieces (울, 민,
   국). Its samples contain 362 distinct fragment types and 345 effective token types, despite 51%
   of tokens being byte fragments. Its low step-0 α (0.173) therefore extends the ja/zh comparison
@@ -824,3 +826,52 @@ Sources: [1B per-seed estimates](../results/seed_variability/token_window_alpha_
 [added languages](../results/seed_variability/token_window_alpha_100seeds_extra.csv),
 [7B per-seed estimates](../results/seed_variability/token_window_alpha_7b_10seeds.csv) and
 [added languages](../results/seed_variability/token_window_alpha_7b_10seeds_extra.csv).
+
+The seed figures use a common horizontal order: ascending mean raw α in the OLMo-2 1B,
+n=300, 100-seed token-window reference. Other conditions retain that order rather than
+sorting their own results. The order is only a display choice; estimates are unchanged.
+
+# Supplement: n=2000 replication and language coverage
+
+![Raw α at n=300 and n=2000, medians and observed min–max over seeds 0–9. All 23 reference language positions are shown; n=2000 has no points for am, lo and zu.](figures/supp/S15_n2000_seed_control.png)
+
+The larger-matrix token-window check has ten OLMo-2 1B sampling seeds for each of 20
+languages. Amharic (am), Lao (lo), and Zulu (zu) have no n=2000 results in this check.
+Their n=300 data are retained, and their n=2000 positions remain blank. Missing values are
+neither zeros nor interpolated estimates. Comparisons across sizes use only the 20 shared languages.
+
+Using seeds 0–9 separately at each size, all 20 language medians increase by 0.003–0.085,
+and their orderings have Spearman ρ=0.923. English is lowest in all ten n=2000 seeds.
+Using all 100 n=300 seeds and ten n=2000 seeds, the correlation between language means is
+ρ=0.935. These comparisons use different sampled texts at each size, not nested matrices.
+They describe the tested languages and checkpoint, without establishing size stability
+for am, lo or zu or asymptotic convergence.
+
+## Sensitivity to excluding the three languages
+
+We also recomputed the existing cross-language statistics after excluding am, lo and zu,
+without changing the primary 23-language dataset. Selected n=300 five-seed-median
+Spearman correlations are:
+
+| association | all 23 languages, ρ (p) | remaining 20 languages, ρ (p) |
+| --- | ---: | ---: |
+| step-0 α vs. effective token types | −0.766 (0.000021) | −0.734 (0.000231) |
+| training gain vs. effective token types | +0.678 (0.000379) | +0.615 (0.00390) |
+| training gain vs. Common Crawl share | +0.074 (0.737) | +0.045 (0.850) |
+| trained α vs. Common Crawl share | −0.618 (0.00169) | −0.693 (0.000701) |
+
+The step-0 spectral separation between the low-diversity scripts and other languages,
+and the separation in their training gains, survive the exclusion. The n=300 OLMo-2 1B
+and 7B omnibus language tests remain significant, and none of the Holm-corrected decisions
+for the 190 surviving language pairs changes in either model. The six main languages
+are unaffected by the exclusion.
+
+The exact exploratory significance pattern is not invariant: trained α versus byte-fragment
+share changes from ρ=0.317 (p=0.140) to 0.445 (p=0.049), and trained α versus tokens per
+character from ρ=0.389 (p=0.066) to 0.493 (p=0.027). These are unadjusted p-values across
+multiple exploratory comparisons. Thus the main descriptive patterns survive, but it would
+be incorrect to claim that every statistical conclusion is unchanged. We retain all 23
+languages and state the reduced coverage of the n=2000 control explicitly.
+
+Source: [sensitivity results](../results/tables/language_subset_sensitivity.csv), generated by
+[language_subset_sensitivity.py](../scripts/report/language_subset_sensitivity.py).

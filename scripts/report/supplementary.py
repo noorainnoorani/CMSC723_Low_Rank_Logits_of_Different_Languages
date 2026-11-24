@@ -1,6 +1,7 @@
 """Supplementary figures that document design decisions (precision, n, k, length control)."""
 import json
 import numpy as np
+from lrm.arrays import array_exists, load_array
 from lrm.analysis import fit_power_law, normalized_sv, singular_values
 from lrm.config import MATRIX_DIR, PRECISION_DIR, SUPP_FIGS
 from lrm.runs import load_runs
@@ -20,15 +21,15 @@ def main_runs(model="olmo2-1b", seed=0):
 
 # S1. Numeric precision
 pdir = PRECISION_DIR
-if (pdir / "precision_fp32.npy").exists():
-    ref = np.load(pdir / "precision_fp32.npy")
+if array_exists(pdir / "precision_fp32.npy"):
+    ref = load_array(pdir / "precision_fp32.npy")
     s_ref = singular_values(ref)
     fig, axes = plt.subplots(1, 2, figsize=(10, 4))
     ax = axes[0]
     ax.loglog(np.arange(1, len(s_ref) + 1), s_ref / s_ref[0], color=INK, label="fp32 matrix (signal)")
     info = json.loads((pdir / "precision.json").read_text())
     for setting, c in [("tf32", "#eda100"), ("bf16", "#eb6834")]:
-        M = np.load(pdir / f"precision_{setting}.npy")
+        M = load_array(pdir / f"precision_{setting}.npy")
         sd = singular_values(M - ref)
         rel = float(np.linalg.norm(M - ref) / np.linalg.norm(ref))
         ax.loglog(np.arange(1, len(sd) + 1), sd / s_ref[0], color=c, label=f"{setting} − fp32 (error), rel. {rel:.1%}")
@@ -41,7 +42,7 @@ if (pdir / "precision_fp32.npy").exists():
     ax = axes[1]
     sets = ["fp32", "tf32", "bf16"]
     secs = [info[s]["seconds"] for s in sets]
-    alphas = [fit_power_law(normalized_sv(np.load(pdir / f"precision_{s}.npy")))[0] for s in sets]
+    alphas = [fit_power_law(normalized_sv(load_array(pdir / f"precision_{s}.npy")))[0] for s in sets]
     bars = ax.bar(sets, secs, color=[INK, "#eda100", "#eb6834"], width=0.5)
     for b, a in zip(bars, alphas):
         ax.annotate(f"α={a:.3f}", (b.get_x() + b.get_width() / 2, b.get_height()), ha="center", va="bottom", fontsize=9)

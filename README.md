@@ -88,15 +88,15 @@ futures and the top 50 tokens per future takes about 9 minutes on an RTX 5070.
 uv run python scripts/build_matrix.py --model olmo2-1b --lang sw
 ```
 
-This writes `results/matrices/wikipedia_olmo2-1b_sw_chars50-200_H300_F300_k50_s0.{npy,json}`.
+This writes `results/matrices/wikipedia_olmo2-1b_sw_chars50-200_H300_F300_k50_s0.{npz,json}`.
 
 **4. Measure its singular-value decay.**
 
 ```python
-import numpy as np
+from lrm.arrays import load_array
 from lrm.analysis import fit_power_law, normalized_sv
 
-M = np.load("results/matrices/wikipedia_olmo2-1b_sw_chars50-200_H300_F300_k50_s0.npy")  # 300 x 15000
+M = load_array("results/matrices/wikipedia_olmo2-1b_sw_chars50-200_H300_F300_k50_s0.npz")  # 300 x 15000
 alpha, _, _ = fit_power_law(normalized_sv(M))  # sigma_i ~ i^-alpha; larger alpha = closer to low rank
 print(f"alpha = {alpha:.3f}")                  # 0.549
 ```
@@ -124,8 +124,9 @@ scripts/sync_hpc.sh sync node-a  # two-way sync of code and analysis results
 
 The script asks for your HPC user name once, or reads it from `MATHHPC_USER`. It uses your SSH keys
 if they work; otherwise it asks for the password once and keeps it in memory only. `.git`, `.venv`
-and `logs/` are not synced. All `*.npy` files, `results/matrices/`, `results/reproduction/*/blocks/`, and
-`results/scale10k/` are excluded in every mode (`sync`, `resync`, `push`, `pull`). Analysis JSON
+and `logs/` are not synced. `data/`, all `*.npy` and `*.npz` files, `results/matrices/`,
+`results/reproduction/*/blocks/`, `results/reproduction/samples.json`, `results/scale10k/`, and
+Wikipedia scaling blocks and sampled text are excluded in every mode (`sync`, `resync`, `push`, `pull`). Analysis JSON
 and figures outside the excluded directories, including `results/summary_cache/`, still sync. Fetch
 raw matrices separately if needed.
 
@@ -138,20 +139,24 @@ directories above: Unison child ignores do not protect against deleting an ances
 Do not use an old copy of the script, a separate Unison profile, or rsync with `--delete-excluded`
 for this cleanup. `.gitignore` alone does not protect files from synchronization.
 
-To preview local matrix files, run this **from the local repository**:
-
-```bash
-find results -type f -name '*.npy' -print
-```
-
-Once the corresponding files have been verified on node-b, delete only those local files:
-
-```bash
-find results -type f -name '*.npy' -delete
-```
-
-This leaves JSON metadata and other results in place. Local matrix-dependent analysis and
-checkpoint resumption require fetching the matrix data again.
+Large artifacts belong inside the node-c checkout at `/export/hibiki/CMSC723`,
+under their existing `data/` and `results/` paths. They are not organized by date.
+Numeric arrays are stored as losslessly compressed `.npz` files. Use
+`lrm.arrays.load_array`, `save_array`, `array_exists` and `array_files` rather
+than testing only `.npy` filenames; these helpers also accept legacy NPY files.
+Read-only mmap requests stream an archive into a temporary NPY inside
+`.npy-cache/` (or `LRM_ARRAY_TMPDIR`), map it, then unlink its temporary name.
+The backing file is released with the last mapped array/view. Writable
+checkpoints restore `matrix.partial.npy` while running and return to
+`matrix.partial.npz` on a clean stop, preserving `progress.json` and signatures.
+Keep matrices together with their matching JSON metadata, sampled inputs and
+checkpoint progress. Git exclusions and the sync exclusions above keep these
+artifacts on node-c. `.artifact-migration/` is also excluded from Git and sync;
+it holds temporary transfer files and verification manifests, not a separate
+permanent data store. Before removing another node's copy, read back the node-c
+file and verify its SHA-256, then check the source hash again and remove only
+that exact file. Local analysis and checkpoint resumption require retrieving
+the relevant data from node-c.
 
 ## What is computed
 
@@ -227,7 +232,20 @@ uv run python -m unittest discover -s tests
 Run tags encode every setting that distinguishes runs, for example
 `wikipedia_olmo2-1b_te_chars7-29_H300_F300_k50_s0` (model, language, length protocol, sizes, seed).
 
-`data/`, `logs/` and every `*.npy` file (the raw matrices, 48.23 GB) are gitignored. They can be
+`data/`, `logs/`, raw `*.npy`/`*.npz` arrays, `.array-locks/` and `.npy-cache/` are gitignored. Arrays can be
 rebuilt with `prepare.py`, `run_matrices.py`, and `run_scale.py`. `results/summary_cache/` (singular
 values and other SVD summaries per run, about 7 MB) is committed, so spectra and fits can be
 reused without the raw matrices.
+
+To preview or resume conversion of existing arrays on node-c:
+
+```bash
+python3 scripts/compress_matrices.py results
+python3 scripts/compress_matrices.py results --apply --workers 8
+```
+
+Each archive contains the original NPY bytes as `array.npy`. The converter reads
+them back, verifies SHA-256 and fsyncs the verification journal before deleting
+the unchanged source. Existing conflicting archives and active writer locks
+leave the source untouched. Progress is recorded under `logs/npz-conversion/`;
+rerunning the same command processes only remaining NPY files.

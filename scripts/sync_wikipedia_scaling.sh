@@ -15,7 +15,8 @@ remote_root=${WIKIPEDIA_SCALE_REMOTE_ROOT:-/export/hibiki/CMSC723}
 local_results=results/wikipedia_scaling/olmo2-1b/en
 while true; do
     if rsync -a -e "ssh -F $HOME/.ssh/config -o BatchMode=yes -o ConnectTimeout=15" \
-        --exclude='blocks/' --exclude='samples.json' --exclude='*.npy' \
+        --exclude='blocks/' --exclude='samples.json' --exclude='*.npy' --exclude='*.npz' \
+        --exclude='.array-locks' --exclude='.npy-cache' \
         --exclude='*.lock' --exclude='*.tmp*' \
         "$host:$remote_root/$local_results/" "$local_results/"; then
         if compgen -G "$local_results/n*.spectrum.json" >/dev/null; then

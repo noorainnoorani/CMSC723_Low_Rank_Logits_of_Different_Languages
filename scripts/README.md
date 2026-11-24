@@ -4,6 +4,14 @@ Run everything from the repository root with `uv run python scripts/...` (or the
 directly). See the [root README](../README.md) for setup and the tutorial. Finished runs are
 skipped, so build scripts can be re-run safely.
 
+Numeric arrays are saved as compressed NPZ; legacy NPY remains readable. Array
+discovery and completion checks recognize both extensions.
+`compress_matrices.py results` previews legacy arrays; add `--apply --workers 8` on node-c to convert
+or resume. Original NPY bytes are verified after decompression before deletion.
+`logs/npz-conversion/converted.jsonl` records every verification and conversion.
+Writable checkpoints temporarily restore NPY for mmap and compress on clean
+close. Read-only analyses use temporary mappings with no persistent raw cache.
+
 ## Main grid (168 matrices)
 
 | Script | Purpose |
@@ -23,6 +31,7 @@ skipped, so build scripts can be re-run safely.
 | `seed_variability.py` | Fixed-48-token or token-window matrices over many seeds |
 | `run_seed_variability_gpu.sh`, `run_seed_variability_extra.sh` | Distribute seed runs over GPUs; extra languages |
 | `plot_basic_seed_variability.py`, `refit_seed_csv.py` | Plot and refit α from saved spectra (`*_sv.npz`) |
+| `report/language_subset_sensitivity.py` | Compare cross-language statistics with and without am, lo and zu; inputs are preserved |
 | `char_seeds.py`, `fit_control_seeds.py` | Controls for the token-window seeds (seeds 0–9, 23 languages): OLMo-2 1B with the paper character split, and Qwen3-0.6B-Base with the 12–48-token window (`seed_variability.py --model qwen3-0.6b --l-min 12`); α fits |
 
 ## k and top-k coverage (n=300 token windows)

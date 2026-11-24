@@ -9,10 +9,21 @@ import unittest
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/sync_hpc.sh"
 PROTECTED = (
+    "results/precision/.array-locks/run.lock",
+    "results/precision/.npy-cache/read.npy",
+    "results/precision/converted.npz",
+    ".artifact-migration/manifests/locations.json",
+    "results/source_variants/local/progress.json",
+    "data/wikipedia/train.parquet",
+    "data/scale_models/model/model.safetensors",
+    "results/k_sweep/coverage.npz",
     "results/matrices/run.npy",
     "results/precision/check.npy",
     "results/reproduction/model/blocks/rows00000-00250/matrix.partial.npy",
     "results/reproduction/model/blocks/rows00000-00250/progress.json",
+    "results/reproduction/samples.json",
+    "results/wikipedia_scaling/model/en/blocks/rows00000-00250/progress.json",
+    "results/wikipedia_scaling/model/en/samples.json",
     "results/scale10k/run/matrix.partial.npy",
     "results/scale10k/run/progress.json",
 )

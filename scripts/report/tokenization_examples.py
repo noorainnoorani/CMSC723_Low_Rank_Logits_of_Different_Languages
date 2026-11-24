@@ -13,8 +13,6 @@ from lrm.model import MODELS
 
 EXAMPLES = [  # (language, sentence, English gloss)
     ("en", "Tokyo is the capital of Japan.", "English baseline."),
-    ("ja", "東京は日本の首都である。", "Tokyo is the capital of Japan."),
-    ("ja", "私は猫が好きです。", "I like cats."),
     ("zh", "北京是中国的首都。", "Beijing is the capital of China."),
     ("zh", "我喜欢猫。", "I like cats."),
     ("ko", "서울은 대한민국의 수도다.", "Seoul is the capital of South Korea."),

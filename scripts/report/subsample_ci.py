@@ -2,6 +2,7 @@
 import argparse
 import numpy as np
 import pandas as pd
+from lrm.arrays import load_array
 from lrm.analysis import save_subsample_sv, subsample_stats
 from lrm.config import CONFIG, MATRIX_DIR, TABLES
 from lrm.runs import load_runs
@@ -19,7 +20,7 @@ rows = []
 for meta, npy in load_runs(args.matrices):
     if meta["n_hist"] > args.max_n or meta["model"] not in args.models:
         continue
-    stats = subsample_stats(np.load(npy), meta["n_hist"], meta["n_fut"], meta["k"], reps=args.reps, return_sv=True)
+    stats = subsample_stats(load_array(npy), meta["n_hist"], meta["n_fut"], meta["k"], reps=args.reps, return_sv=True)
     save_subsample_sv(sv_dir / f"{meta['tag']}.npz", stats)
     rows += [dict(tag=meta["tag"], n=meta["n_hist"], n_fut=meta["n_fut"], k=meta["k"],
                   dtype=meta.get("dtype", "float32"), protocol=meta["protocol"], model=meta["model"],

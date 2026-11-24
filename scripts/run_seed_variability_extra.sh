@@ -15,12 +15,15 @@ export N=${N:-300}  # histories = futures per matrix, e.g. N=2000
 mkdir -p "$log"
 LANGS="$langs" .venv/bin/python - <<'PY'
 import json, os
+from lrm.arrays import array_exists
 from lrm.config import MATRIX_DIR
 lmin = int(os.environ['LMIN'])
 d, length = (MATRIX_DIR, 'fixed48') if lmin == 48 else (MATRIX_DIR / 'token_window_seeds', f'tokens{lmin}-48')
+def finished(lang, seed):
+    tag = f'wikipedia_{os.environ["MODEL"]}_{lang}_{length}_H{os.environ["N"]}_F{os.environ["N"]}_k50_s{seed}_bfloat16'
+    return (d / f'{tag}.json').exists() and array_exists(d / f'{tag}.npz')
 runs = [(s, l) for s in range(int(os.environ['SEEDS'])) for l in os.environ['LANGS'].split()
-        if not all((d / f'wikipedia_{os.environ["MODEL"]}_{l}_{length}_H{os.environ["N"]}_F{os.environ["N"]}_k50_s{s}_bfloat16.{e}').exists()
-                   for e in ('json', 'npy'))]
+        if not finished(l, s)]
 json.dump(runs, open(os.environ['LOGDIR'] + '/tasks.json', 'w'))
 print('Remaining matrices:', len(runs), flush=True)
 PY
