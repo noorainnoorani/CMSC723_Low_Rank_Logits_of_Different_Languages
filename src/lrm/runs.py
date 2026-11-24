@@ -1,6 +1,6 @@
 """Naming, protocol labels and loading of saved extended-logit-matrix runs.
 
-Every run is a pair <tag>.npy / <tag>.json in one directory (default results/matrices). The tag
+Every run is a pair <tag>.npz (legacy .npy) / <tag>.json in one directory (default results/matrices). The tag
 encodes everything that distinguishes runs, so no two configurations can collide.
 """
 import json
@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .arrays import array_path
 from .config import MATRIX_DIR
 
 PAPER_CHARS = (50, 200)  # Golowich et al. (2025), App. A.1.2
@@ -63,7 +64,7 @@ def load_runs(directory=MATRIX_DIR, fixed_seeds=0):
         meta.setdefault("units", "chars")
         meta["protocol"] = protocol(meta)
         meta["base_model"], _, meta["revision"] = meta["model"].partition("@")
-        yield meta, p.with_suffix(".npy")
+        yield meta, array_path(p.with_suffix(".npz"))
 
 
 def tokens_per_char(meta):

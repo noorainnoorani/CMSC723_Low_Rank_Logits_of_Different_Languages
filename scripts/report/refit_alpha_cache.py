@@ -7,6 +7,7 @@ Other fields (errors, ranks, eff_rank, ...) do not depend on the fit and are lef
 import argparse, json
 from pathlib import Path
 import numpy as np
+from lrm.arrays import load_array
 from lrm.analysis import downsized, fit_power_law, fit_power_law_centered, normalized_sv
 from lrm.config import MATRIX_DIR
 
@@ -29,7 +30,7 @@ for c in sorted(Path(args.cache).glob("*.json")):
         if "sv" not in v:
             if M is None:
                 meta = json.loads((Path(args.matrices) / c.name).read_text())
-                M = np.load(Path(args.matrices) / c.with_suffix(".npy").name, mmap_mode="r")
+                M = load_array(Path(args.matrices) / c.with_suffix(".npy").name, mmap_mode="r")
             sub = np.asarray(downsized(M, meta["n_fut"], meta["k"], int(f)))
             assert list(sub.shape) == v["shape"]
             v["sv"] = normalized_sv(sub).tolist()

@@ -11,6 +11,7 @@ import sys
 import numpy as np
 import torch
 
+from lrm.arrays import load_array
 from lrm.checkpoint import atomic_json, spectral_summary
 from lrm.config import ROOT
 from lrm.reproduction import block_ranges
@@ -43,7 +44,7 @@ def open_completed_blocks(source):
                 or len(progress['done_futures']) != b - a
                 or min(progress['done_futures']) < meta['n_fut']):
             raise ValueError(f'Incomplete reproduction block: {directory}')
-        matrix = np.load(directory / 'matrix.partial.npy', mmap_mode='r')
+        matrix = load_array(directory / 'matrix.partial.npy', mmap_mode='r')
         if matrix.shape != (b - a, meta['n_fut'] * meta['k']):
             raise ValueError(f'Unexpected block shape: {directory}')
         blocks.append((a, b, matrix))

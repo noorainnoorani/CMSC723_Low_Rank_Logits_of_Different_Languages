@@ -6,12 +6,13 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 UV_CACHE_DIR=/tmp/lrm-uv-cache
 mkdir -p logs/seed_variability_gpu
 uv run --no-sync python - <<'PY'
 import json
+from lrm.arrays import array_exists
 from lrm.config import CONFIG, MATRIX_DIR
 runs = []
 for seed in range(300):
     for lang in CONFIG['wikipedia_langs']:
         tag = f'wikipedia_olmo2-1b_{lang}_fixed48_H300_F300_k50_s{seed}_bfloat16'
-        if not all((MATRIX_DIR / f'{tag}.{ext}').exists() for ext in ('json', 'npy')):
+        if not ((MATRIX_DIR / f'{tag}.json').exists() and array_exists(MATRIX_DIR / f'{tag}.npz')):
             runs.append((seed, lang))
 with open('logs/seed_variability_gpu/tasks.json', 'w') as f:
     json.dump(runs, f)

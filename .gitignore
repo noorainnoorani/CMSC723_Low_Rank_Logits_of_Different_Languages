@@ -13,6 +13,12 @@ data/
 logs/
 .artifact-migration/
 results/**/*.npy
+results/**/*.npz
+# Small committed spectra, not raw matrices
+!results/seed_variability/*.npz
+!results/summary_cache/**/*.npz
+.array-locks/
+.npy-cache/
 results/source_variants/
 *.tmp
 

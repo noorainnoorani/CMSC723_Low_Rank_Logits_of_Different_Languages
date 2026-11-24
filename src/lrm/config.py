@@ -8,7 +8,7 @@ CONFIG = yaml.safe_load((ROOT / "configs/experiments.yaml").read_text())
 
 DATA_DIR = ROOT / "data"                       # cached inputs (gitignored), see scripts/prepare.py
 RESULTS = ROOT / "results"
-MATRIX_DIR = RESULTS / "matrices"              # <tag>.json committed, <tag>.npy gitignored
+MATRIX_DIR = RESULTS / "matrices"              # <tag>.json committed, <tag>.npz gitignored
 TABLES = RESULTS / "tables"
 MEASUREMENTS = RESULTS / "measurements"
 PRECISION_DIR = RESULTS / "precision"

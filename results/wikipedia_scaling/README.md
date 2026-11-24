@@ -36,7 +36,7 @@ plotted sizes. Completed rows are flushed and fsynced before progress is publish
 The maximum matrix occupies about 20 GB, with no separate matrix snapshot per n.
 
 `olmo2-1b/en/config.json` records data/model provenance and the pool/sample hashes.
-`samples.json` fixes the inputs, `topk.npy` fixes columns, `blocks/` holds raw
+`samples.json` fixes the inputs, `topk.npz` fixes columns, `blocks/` holds raw
 checkpoints, and `n*.spectrum.json` holds complete spectra and fits. `done.json`
 means all requested spectra are finished. The final worker also generates
 `alpha_scaling.csv` and `report/figures/main/fig_wikipedia_english_scaling.png`.
@@ -59,3 +59,7 @@ are complete. Its progress is independent of the inference workers.
 
 The earlier `10–20 minute` estimate concerned reanalysis of an existing matrix
 from a different corpus. It does not apply to this new 100-million-pair inference.
+
+Raw numeric arrays are compressed NPZ in the node-c checkout. Readers accept
+legacy NPY paths too. Active checkpoints use a writable temporary NPY and
+compress it on close; progress and input signatures are unchanged.

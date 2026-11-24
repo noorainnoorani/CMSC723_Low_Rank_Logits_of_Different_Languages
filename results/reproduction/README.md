@@ -86,8 +86,12 @@ Use the same sample hash as above. The first kernel load requires network access
 the table above; mixed precision's effect on these metrics has not been evaluated.
 
 `run.json` records the model commit, sample hash, prefix and token lengths. `analysis.json` stores
-both fits, spectra and KL curves for every size. `samples.json`, `topk.npy`, `topk_vals.npy` and
+both fits, spectra and KL curves for every size. `samples.json`, `topk.npz`, `topk_vals.npz` and
 `blocks/` are gitignored; rebuilding each full matrix needs about 20 GB of disk. Analysis uses a
 resident GPU matrix if it fits, otherwise streams columns. Randomized SVD records `null` if its
 allocation fails; the recorded six-model analyses contain this calculation. Hardware and batching
 can affect floating-point results; input identity alone does not promise bitwise agreement.
+
+Raw numeric arrays are compressed NPZ in the node-c checkout. Readers accept
+legacy NPY paths too. Active checkpoints use a writable temporary NPY and
+compress it on close; progress and input signatures are unchanged.

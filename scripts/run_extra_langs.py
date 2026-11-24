@@ -11,6 +11,7 @@ from pathlib import Path
 
 import torch
 
+from lrm.arrays import array_exists
 from lrm.config import CONFIG, RESULTS
 from lrm.experiments import build, settings
 from lrm.model import LM
@@ -29,7 +30,7 @@ for model in a.models:
     lm = None
     for seed in a.seeds:
         for lang in a.langs:
-            if (Path(a.out) / f"{settings(model, lang, seed=seed, **window)[1]}.npy").exists():
+            if array_exists(Path(a.out) / f"{settings(model, lang, seed=seed, **window)[1]}.npy"):
                 continue
             lm = lm or LM(model, dtype=getattr(torch, a.dtype))
             build(model, lang, lm=lm, seed=seed, **window)

@@ -4,6 +4,14 @@ Run everything from the repository root with `uv run python scripts/...` (or the
 directly). See the [root README](../README.md) for setup and the tutorial. Finished runs are
 skipped, so build scripts can be re-run safely.
 
+Numeric arrays are saved as compressed NPZ; legacy NPY remains readable. Array
+discovery and completion checks recognize both extensions.
+`compress_matrices.py results` previews legacy arrays; add `--apply --workers 8` on node-c to convert
+or resume. Original NPY bytes are verified after decompression before deletion.
+`logs/npz-conversion/converted.jsonl` records every verification and conversion.
+Writable checkpoints temporarily restore NPY for mmap and compress on clean
+close. Read-only analyses use temporary mappings with no persistent raw cache.
+
 ## Main grid (168 matrices)
 
 | Script | Purpose |

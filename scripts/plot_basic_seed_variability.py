@@ -7,6 +7,7 @@ import pandas as pd
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+from lrm.arrays import array_exists, load_array
 from lrm.analysis import fit_power_law, normalized_sv
 from lrm.config import CONFIG, MATRIX_DIR, ROOT
 from lrm.style import COLORS
@@ -38,9 +39,9 @@ for lang in ([] if a.csv or a.sv else a.langs):
     for seed in range(a.seeds):
         tag = f'wikipedia_{a.model}_{lang}_{a.length}_H{a.n}_F{a.n}_k50_s{seed}_bfloat16'
         path = (MATRIX_DIR if a.length == 'fixed48' else MATRIX_DIR / 'token_window_seeds') / f'{tag}.npy'
-        if not path.exists():
+        if not array_exists(path):
             raise SystemExit(f'Missing matrix: {path}')
-        M = np.load(path)
+        M = load_array(path)
         assert M.shape == (CONFIG['n'], CONFIG['n'] * CONFIG['k']) and np.isfinite(M).all()
         s = normalized_sv(M)
         rows.append(dict(lang=lang, seed=seed, alpha=fit_power_law(s)[0])); svs.append((lang, seed, s))

@@ -30,6 +30,7 @@ SSH_OPTS=(-o ConnectTimeout=15 -o ServerAliveInterval=30)
 UNISON_IGNORES=(
     -ignore 'Path .git' -ignore 'Path .venv' -ignore 'Path logs'
     -ignore 'Path .artifact-migration'
+    -ignore 'Name .array-locks' -ignore 'Name .npy-cache'
     -ignore 'Path results/source_variants'
     -ignore 'Path data' -ignore 'Name *.npz'
     -ignore 'Name *.npy' -ignore 'Path results/matrices'
@@ -42,6 +43,7 @@ UNISON_IGNORES=(
 RSYNC_EXCLUDES=(
     --exclude='/.git' --exclude='/.venv' --exclude='/logs'
     --exclude='/.artifact-migration'
+    --exclude='.array-locks' --exclude='.npy-cache'
     --exclude='/results/source_variants'
     --exclude='/data' --exclude='*.npz'
     --exclude='*.npy' --exclude='/results/matrices'

@@ -9,6 +9,9 @@ import unittest
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/sync_hpc.sh"
 PROTECTED = (
+    "results/precision/.array-locks/run.lock",
+    "results/precision/.npy-cache/read.npy",
+    "results/precision/converted.npz",
     ".artifact-migration/manifests/locations.json",
     "results/source_variants/local/progress.json",
     "data/wikipedia/train.parquet",

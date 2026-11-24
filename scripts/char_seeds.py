@@ -16,6 +16,7 @@ from datasets import load_dataset
 
 sys.path.insert(0, "src")
 import lrm.data as data  # noqa: E402
+from lrm.arrays import array_exists, remove_array
 from lrm.config import DATA_DIR, MATRIX_DIR  # noqa: E402
 from lrm.experiments import build, settings  # noqa: E402
 from lrm.model import LM  # noqa: E402
@@ -48,7 +49,7 @@ lm = None
 for seed in a.seeds:
     for lang in a.langs:
         _, tag = settings(a.model, lang, seed=seed, out=OUT, **kw)
-        if (OUT / f"{tag}.json").exists() and (OUT / f"{tag}.npy").exists():
+        if (OUT / f"{tag}.json").exists() and array_exists(OUT / f"{tag}.npy"):
             continue
         claim = open(OUT / f"{tag}.lock", "w")
         try:
@@ -56,10 +57,10 @@ for seed in a.seeds:
         except BlockingIOError:
             claim.close()
             continue
-        if not ((OUT / f"{tag}.json").exists() and (OUT / f"{tag}.npy").exists()):
+        if not ((OUT / f"{tag}.json").exists() and array_exists(OUT / f"{tag}.npy")):
             print("start", tag, flush=True)
             lm = lm or LM(a.model, dtype=torch.bfloat16)
-            (OUT / f"{tag}.npy").unlink(missing_ok=True)  # build() skips on .npy alone; drop a half-written one
+            remove_array(OUT / f"{tag}.npz")  # Drop either format when completion metadata is missing.
             build(a.model, lang, lm=lm, out=OUT, seed=seed, **kw)
         claim.close()
 print("no unclaimed runs left", flush=True)

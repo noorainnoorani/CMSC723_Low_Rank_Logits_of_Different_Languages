@@ -25,6 +25,7 @@ import pandas as pd
 import yaml
 from scipy.stats import spearmanr
 
+from lrm.arrays import load_array
 from lrm.analysis import summarize
 from lrm.config import MAIN_FIGS, MEASUREMENTS, RESULTS, ROOT, TABLES
 from lrm.runs import load_runs
@@ -52,7 +53,7 @@ for meta, npy in chain(load_runs(DIR / "matrices"), script_runs):
     if c.exists() and c.stat().st_mtime > npy.stat().st_mtime:
         summ = json.loads(c.read_text())
     else:
-        summ = summarize(np.load(npy), meta["n_fut"], meta["k"])
+        summ = summarize(load_array(npy), meta["n_fut"], meta["k"])
         c.write_text(json.dumps(summ))
     rows.append(dict(lang=meta["lang"], seed=meta["seed"], ckpt="step 0" if meta["revision"] else "trained",
                      alpha=summ["alpha"]))

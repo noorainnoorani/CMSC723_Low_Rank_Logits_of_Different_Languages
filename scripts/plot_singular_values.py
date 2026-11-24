@@ -3,7 +3,7 @@
 Each path may be
   - a summary JSON from results/summary_cache/ (uses its "sv" / "sv_centered" lists),
   - a run JSON from results/matrices/ (looks up summary_cache/<tag>.json, else <tag>.npy), or
-  - a raw .npy matrix (singular values are computed here).
+  - a raw .npz or legacy .npy matrix (singular values are computed here).
 
 Singular values are divided by sqrt(#entries) = n*sqrt(k) (the matrix is n x nk), as in analyze.py,
 so runs of different n are comparable.
@@ -23,6 +23,7 @@ from pathlib import Path
 import numpy as np
 from matplotlib.colors import to_rgb
 from matplotlib.legend_handler import HandlerTuple
+from lrm.arrays import array_exists, array_path, load_array
 from lrm.analysis import fit_line, fit_power_law, fit_power_law_centered, normalized_sv
 from lrm.config import MATRIX_DIR
 from lrm.style import COLORS, INK, MUTED, plt
@@ -41,8 +42,8 @@ def load_sv(path, centered):
     """Return (singular values, run metadata or {}) for one input path."""
     path = Path(path)
     key = "sv_centered" if centered else "sv"
-    if path.suffix == ".npy":
-        M = np.load(path)
+    if path.suffix in (".npy", ".npz"):
+        M = load_array(path)
         if centered:
             M = M - M.mean(0)
         meta_path = path.with_suffix(".json")
@@ -55,8 +56,8 @@ def load_sv(path, centered):
         cache = MATRIX_DIR.parent / "summary_cache" / f"{data['tag']}.json"
         if cache.exists():
             return np.array(json.loads(cache.read_text())[key]), data
-        npy = path.with_suffix(".npy")
-        if npy.exists():
+        npy = array_path(path.with_suffix(".npz"))
+        if array_exists(npy):
             return load_sv(npy, centered)[0], data
         raise FileNotFoundError(f"{path}: neither {cache} nor {npy} exists (fetch them from the HPC)")
     raise ValueError(f"{path}: no '{key}' list and no 'tag' field")
@@ -86,7 +87,7 @@ def describe(metas):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("paths", nargs="*", default=PATHS, help="summary/run JSON or .npy files")
+    ap.add_argument("paths", nargs="*", default=PATHS, help="summary/run JSON or .npz/.npy matrices")
     ap.add_argument("--labels", nargs="+", help="legend labels, one per path (default: the fields that differ)")
     ap.add_argument("--centered", action="store_true", help="plot the column-centered spectrum")
     ap.add_argument("--relative-rank", action="store_true", help="x axis = i/n instead of i")

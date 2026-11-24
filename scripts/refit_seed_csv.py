@@ -9,6 +9,7 @@ from multiprocessing import Pool
 from pathlib import Path
 import numpy as np
 import pandas as pd
+from lrm.arrays import array_exists, array_path, load_array
 from lrm.analysis import fit_power_law, normalized_sv
 from lrm.config import MATRIX_DIR
 
@@ -25,13 +26,13 @@ DIRS = [MATRIX_DIR, MATRIX_DIR / "token_window_seeds"]
 def find(name):
     for d in DIRS:
         for cand in (name, name + "_bfloat16"):
-            if (d / f"{cand}.npy").exists():
-                return d / f"{cand}.npy"
+            if array_exists(d / f"{cand}.npy"):
+                return array_path(d / f"{cand}.npy")
     raise SystemExit(f"Missing matrix for {name}")
 
 
 def spectrum(path):
-    return normalized_sv(np.load(path))
+    return normalized_sv(load_array(path))
 
 
 for f in args.csv:

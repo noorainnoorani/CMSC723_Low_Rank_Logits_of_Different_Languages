@@ -5,6 +5,7 @@ import json, os, time
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 import numpy as np
 import torch
+from lrm.arrays import save_array
 from lrm.config import PRECISION_DIR
 from lrm.data import wikipedia_histories_futures
 from lrm.matrix import extended_logit_matrix
@@ -23,7 +24,7 @@ for setting in ["fp32", "tf32", "bf16"]:
     torch.cuda.synchronize()
     topk = selected if topk is None else topk
     log[setting] = dict(seconds=time.time() - t, seqs=len(H) * len(F))
-    np.save(PRECISION_DIR / f"precision_{setting}.npy", M)
+    save_array(PRECISION_DIR / f"precision_{setting}.npy", M)
     if setting == "fp32":
         # KV-cache shortcut vs. full recomputation on a subset of pairs
         log["kv_cache_max_abs_diff_fp32"] = max(

@@ -17,6 +17,7 @@ import torch
 
 from lrm.analysis import fit_power_law, fit_power_law_centered, normalized_sv
 from lrm.checkpoint import MatrixCheckpoint, spectral_summary
+from lrm.arrays import load_array, save_array
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("checkpointed_runner", ROOT / "scripts/run_checkpointed_scale.py")
@@ -60,7 +61,7 @@ os.kill(os.getpid(), signal.SIGKILL)
             resumed.save(force=True)
             output = Path(tmp) / "full.npy"
             resumed.snapshot(output, 3)
-            actual = np.load(output)
+            actual = load_array(output)
             self.assertEqual(actual.shape, (3, 6))
             np.testing.assert_array_equal(actual, np.repeat([[7], [8], [9]], 6, axis=1))
 
@@ -73,9 +74,10 @@ os.kill(os.getpid(), signal.SIGKILL)
                 c.write_row(hi, 0, np.arange(4).reshape(2, 2) + hi * 10)
             output = Path(tmp) / "n2.npy"
             c.snapshot(output, 2)
-            np.testing.assert_array_equal(np.load(output), [[0, 1, 2, 3], [10, 11, 12, 13]])
+            np.testing.assert_array_equal(load_array(output), [[0, 1, 2, 3], [10, 11, 12, 13]])
             c.write_row(0, 2, np.full((2, 2), 99))
-            np.testing.assert_array_equal(np.load(output), [[0, 1, 2, 3], [10, 11, 12, 13]])
+            np.testing.assert_array_equal(load_array(output), [[0, 1, 2, 3], [10, 11, 12, 13]])
+            c.close()
             with self.assertRaises(ValueError):
                 MatrixCheckpoint(tmp, (4, 4, 2), "different-inputs")
             with self.assertRaises(ValueError):
@@ -89,7 +91,7 @@ os.kill(os.getpid(), signal.SIGKILL)
             output = Path(tmp) / "n2.npy"
             output.with_name("n2.npy.tmp").write_bytes(b"interrupted previous copy")
             c.snapshot(output, 2)
-            np.testing.assert_array_equal(np.load(output), [[1] * 4, [2] * 4])
+            np.testing.assert_array_equal(load_array(output), [[1] * 4, [2] * 4])
 
     def test_batched_inference_and_nested_resume_equal_direct_outputs(self):
         class FakeLM:
@@ -105,6 +107,7 @@ os.kill(os.getpid(), signal.SIGKILL)
         with tempfile.TemporaryDirectory() as tmp:
             c = MatrixCheckpoint(tmp, (4, 4, 2), "fixed", interval=0)
             self.assertTrue(runner.fill_to(c, FakeLM(), hist, fut, topk, 2, args, [False]))
+            c.close()
             c = MatrixCheckpoint(tmp, (4, 4, 2), "fixed", interval=0)
             self.assertTrue(runner.fill_to(c, FakeLM(), hist, fut, topk, 4, args, [False]))
             expected = np.array([[[10 + sum(h) + 3 * sum(f) + z for z in topk[j]]
@@ -166,15 +169,15 @@ os.kill(os.getpid(), signal.SIGKILL)
             directory = Path(tmp)
             from lrm.checkpoint import atomic_json
             atomic_json(directory / "samples.json", manifest)
-            np.save(directory / "topk.npy", np.array([[0, 1]] * 6))
+            save_array(directory / "topk.npz", np.array([[0, 1]] * 6))
             with patch.object(runner, "LM", return_value=fake), \
                  patch.object(torch.cuda, "get_device_name", return_value="test CPU"), \
                  patch.object(runner, "spectral_summary", side_effect=lambda m: spectral_summary(m, device="cpu")):
                 loaded = [None]
                 self.assertTrue(runner.run_target(args, "en", 2, directory, [False], loaded))
-                first = np.load(directory / "n2.npy").copy()
+                first = load_array(directory / "n2.npy").copy()
                 self.assertTrue(runner.run_target(args, "en", 4, directory, [False], loaded))
-                full = np.load(directory / "n4.npy")
+                full = load_array(directory / "n4.npy")
                 np.testing.assert_array_equal(full[:2, :4], first)
                 for n in (2, 4):
                     self.assertTrue((directory / f"n{n}.done.json").exists())
@@ -187,7 +190,7 @@ os.kill(os.getpid(), signal.SIGKILL)
                 # resampling, or recomputing the completed 4x4 block.
                 args.sizes = [6]
                 self.assertTrue(runner.run_target(args, "en", 6, directory, [False], loaded))
-                extended = np.load(directory / "n6.npy")
+                extended = load_array(directory / "n6.npy")
                 self.assertEqual(extended.shape, (6, 12))
                 np.testing.assert_array_equal(extended[:4, :8], full)
                 self.assertTrue((directory / "n6.done.json").exists())

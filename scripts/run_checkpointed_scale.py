@@ -21,6 +21,7 @@ import torch
 import yaml
 from transformers import AutoTokenizer
 
+from lrm.arrays import array_exists, array_path, load_array, save_array
 from lrm.checkpoint import MatrixCheckpoint, atomic_json, spectral_summary, sync_directory
 from lrm.config import DATA_DIR, ROOT
 from lrm.data import WIKI_DATE, stream_wikipedia, token_window_split, wikipedia_pool_path
@@ -208,15 +209,10 @@ def run_target(args, lang, target, directory, stop, loaded):
         lm = loaded[0] = LM(args.model, dtype=torch.bfloat16, model_path=model_path)
         if args.compile:
             lm.base = torch.compile(lm.base, dynamic=True)
-    if not topk_path.exists():
+    if not array_exists(topk_path):
         topk = future_topk(lm, fut, args.k).numpy()
-        tmp = topk_path.with_name("topk.tmp.npy")
-        np.save(tmp, topk)
-        with tmp.open("rb") as f:
-            os.fsync(f.fileno())
-        os.replace(tmp, topk_path)
-        sync_directory(directory)
-    topk = np.load(topk_path)
+        save_array(topk_path, topk)
+    topk = load_array(topk_path)
     signature_data = (directory / "samples.json").read_bytes() + topk.tobytes()
     if model_identity:
         signature_data += json.dumps(model_identity, sort_keys=True).encode()
@@ -228,15 +224,15 @@ def run_target(args, lang, target, directory, stop, loaded):
             if not checkpoint.complete(n):
                 if not fill_to(checkpoint, lm, hist, fut, topk, n, args, stop):
                     return False
-            result = directory / f"n{n}.npy"
-            if not result.exists():
+            result = array_path(directory / f"n{n}.npz")
+            if not array_exists(result):
                 log(f"publish {lang} n={n}")
-                checkpoint.snapshot(result, n)
+                result = checkpoint.snapshot(result, n)
             metadata_path = directory / f"n{n}.meta.json"
             if not metadata_path.exists():
                 atomic_json(metadata_path, dict(
                     **manifest["config"], n_hist=n, n_fut=n, input_signature=signature,
-                    sample_manifest="samples.json", topk="topk.npy", sample_prefix_n=n,
+                    sample_manifest="samples.json", topk=array_path(topk_path).name, sample_prefix_n=n,
                     model_identity=model_identity,
                     hist_tokens=[len(h) for h in hist[:n]], fut_tokens=[len(f) for f in fut[:n]],
                     matrix=str(result), completed_at=datetime.now(timezone.utc).isoformat()))
@@ -245,14 +241,14 @@ def run_target(args, lang, target, directory, stop, loaded):
                 if stop[0]:
                     return False
                 log(f"analyze {lang} n={n}: full float64 Gram spectrum")
-                analysis = spectral_summary(np.load(result, mmap_mode="r"))
+                analysis = spectral_summary(load_array(result, mmap_mode="r"))
                 atomic_json(summary, dict(**analysis, input_signature=signature))
                 log(f"result {lang} n={n} alpha={analysis['alpha']:.6f} "
                     f"centered={analysis['alpha_centered']:.6f} analysis={analysis['seconds']:.1f}s")
         atomic_json(directory / f"n{target}.done.json", dict(n=target, signature=signature))
         return True
     finally:
-        checkpoint.save(force=True)
+        checkpoint.close()
         del checkpoint
 
 

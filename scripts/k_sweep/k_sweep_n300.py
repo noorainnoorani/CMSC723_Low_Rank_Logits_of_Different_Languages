@@ -16,23 +16,24 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, "src")
+from lrm.arrays import array_files, load_array
 from lrm.analysis import fit_power_law, normalized_sv  # noqa: E402
 
 KS = [1, 2, 3, 5, 7, 10, 15, 20, 30, 40, 50]
 D = Path("results/matrices/token_window_seeds")
 OUT = Path("results/k_sweep")
-PAT = re.compile(r"wikipedia_olmo2-1b_([a-z]+)_tokens12-48_H300_F300_k50_s(\d+)_bfloat16\.npy$")
+PAT = re.compile(r"wikipedia_olmo2-1b_([a-z]+)_tokens12-48_H300_F300_k50_s(\d+)_bfloat16\.np[yz]$")
 
 
 def sweep(path):
-    M = np.load(path)
+    M = load_array(path)
     assert M.shape == (300, 300 * 50) and np.isfinite(M).all(), path
     M = M.reshape(300, 300, 50)
     return np.stack([normalized_sv(M[:, :, :k].reshape(300, -1)) for k in KS])
 
 
 if __name__ == "__main__":
-    runs = sorted((m.group(1), int(m.group(2)), p) for p in D.glob("*_H300_F300_k50_*.npy") if (m := PAT.search(p.name)))
+    runs = sorted((m.group(1), int(m.group(2)), p) for p in array_files(D, "*_H300_F300_k50_*.npy") if (m := PAT.search(p.name)))
     print(f"{len(runs)} matrices, k = {KS}", flush=True)
     t0 = time.time()
     with Pool(int(os.environ.get("SWEEP_WORKERS", 16))) as pool:

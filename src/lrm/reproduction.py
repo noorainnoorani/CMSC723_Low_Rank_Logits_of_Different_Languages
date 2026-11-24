@@ -20,6 +20,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .arrays import load_array
 from .config import RESULTS
 
 OUT = Path(os.environ.get("LRM_REPRO_OUT", RESULTS / "reproduction"))
@@ -129,7 +130,7 @@ def open_blocks(model):
     meta = json.loads((d / "run.json").read_text())
     out = []
     for a, b in block_ranges(meta["n_hist"], meta["block_rows"]):
-        arr = np.load(d / "blocks" / f"rows{a:05d}-{b:05d}" / "matrix.partial.npy", mmap_mode="r")
+        arr = load_array(d / "blocks" / f"rows{a:05d}-{b:05d}" / "matrix.partial.npy", mmap_mode="r")
         out.append((a, b, arr.reshape(b - a, meta["n_fut"], meta["k"])))
     return meta, out
 
@@ -221,7 +222,7 @@ def analyze(model, device="cuda", chunk_futures=64, lowrank=True):
                 if nf == cut:
                     saved[i] = gram[:nh, :nh].clone()
         del gram, x
-        topk_vals = torch.from_numpy(np.load(model_dir(model) / "topk_vals.npy")).to(device)
+        topk_vals = torch.from_numpy(load_array(model_dir(model) / "topk_vals.npy")).to(device)
         out = dict(model=model, repo=meta["repo"], revision=meta["revision"], n_hist=nH, n_fut=nF, k=k,
                    paper_alpha=PAPER_ALPHA.get(model), gpu_resident=M is not None, load_seconds=loaded, sizes={})
         for i in DOWNSIZE:
