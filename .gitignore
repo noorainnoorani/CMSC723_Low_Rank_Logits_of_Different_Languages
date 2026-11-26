@@ -7,6 +7,7 @@ __pycache__/
 .vscode
 .DS_Store
 .claude/
+/cmsc723_project
 
 # Large or regenerable artifacts
 data/
