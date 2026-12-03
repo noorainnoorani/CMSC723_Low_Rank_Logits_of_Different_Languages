@@ -44,7 +44,7 @@ fi
 if ! tmux -L "$server" has-session -t "$session" 2>/dev/null; then
     tmux -L "$server" -f "$task_root/scripts/scale.tmux.conf" \
         new-session -d -s "$session" -n "gpu$gpu"
-elif ! tmux -L "$server" list-windows -t "$session" -F '#{window_name}' | rg -qx "gpu$gpu"; then
+elif ! tmux -L "$server" list-windows -t "$session" -F '#{window_name}' | grep -Fxq "gpu$gpu"; then
     tmux -L "$server" new-window -t "$session" -n "gpu$gpu"
 elif [[ $(tmux -L "$server" display-message -p -t "$pane" '#{pane_dead}') == 1 ]]; then
     tmux -L "$server" respawn-pane -t "$pane"

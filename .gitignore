@@ -7,11 +7,20 @@ __pycache__/
 .vscode
 .DS_Store
 .claude/
+/cmsc723_project
 
 # Large or regenerable artifacts
 data/
 logs/
+.artifact-migration/
 results/**/*.npy
+results/**/*.npz
+# Small committed spectra, not raw matrices
+!results/seed_variability/*.npz
+!results/summary_cache/**/*.npz
+.array-locks/
+.npy-cache/
+results/source_variants/
 *.tmp
 
 # Resumable experiment state and sampled source text (kept locally)
@@ -26,4 +35,6 @@ results/wikipedia_scaling/**/*.lock
 results/wikipedia_scaling/**/samples.json
 results/wikipedia_scaling/**/worker-*.json
 results/wikipedia_scaling/**/plotted.json
+# k-sweep spectra and per-future coverage (25 MB each; regenerate with scripts/k_sweep/)
+results/k_sweep/*.npz
 results/reproduction_scaling/**/*.lock

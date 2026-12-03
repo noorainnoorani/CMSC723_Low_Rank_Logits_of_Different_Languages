@@ -5,6 +5,10 @@ matrix under `results/reproduction/olmo1b/blocks/`. It does not run model infere
 or replace the original `analysis.json`. It is separate from the new
 `wikimedia/wikipedia`, `20231101.en` draw in `results/wikipedia_scaling/`.
 
+`olmo1b-ckpt0/` applies the same analysis to the untrained OLMo-2 1B step-0 checkpoint
+(`results/reproduction/olmo1b-ckpt0/blocks/`, the same OLMo-mix wiki samples as `olmo1b`).
+Its raw α rises from 0.175 at n=300 to 0.359 at n=10,000, against 0.412 and 0.526 for the trained model.
+
 The same 29 history counts from 10 to 10,000 are requested for both curves.
 Each reproduction point uses the first n histories and `min(n, 9929)` futures,
 retaining the fixed 50 candidates per future. The final reproduction point is

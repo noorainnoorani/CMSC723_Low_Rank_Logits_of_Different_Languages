@@ -2,6 +2,8 @@
 
 - `__init__.py` — Marks this directory as a Python package.
 - `analysis.py` — Analyzes matrix spectra, effective ranks, and low-rank approximation errors.
+- `array_store.py` — Streams and verifies lossless NPY-to-NPZ conversion with writer locks.
+- `arrays.py` — Reads legacy/compressed arrays, saves compressed output and restores temporary mmaps.
 - `checkpoint.py` — Saves resumable matrix checkpoints and computes spectral summaries in blocks.
 - `config.py` — Loads experiment settings and defines repository paths.
 - `data.py` — Loads multilingual text and samples histories and futures.

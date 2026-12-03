@@ -7,6 +7,7 @@ import re
 import numpy as np
 import torch
 from datasets import load_dataset
+from lrm.arrays import array_exists, save_array
 from lrm.config import CONFIG, MATRIX_DIR, DATA_DIR
 from lrm.data import iter_wikipedia, token_window_split, wikipedia_pool_path
 from lrm.matrix import extended_logit_matrix
@@ -37,18 +38,20 @@ for i, (seed, lang) in enumerate(runs):
         continue
     fixed = a.l_min == 48
     tag = f'wikipedia_{a.model}_{lang}_{"fixed48" if fixed else f"tokens{a.l_min}-48"}_H{a.n}_F{a.n}_k50_s{seed}_bfloat16'
-    path = (MATRIX_DIR if fixed else MATRIX_DIR / 'token_window_seeds') / tag
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if path.with_suffix('.json').exists() and path.with_suffix('.npy').exists():
+    out = MATRIX_DIR if fixed else MATRIX_DIR / 'token_window_seeds'
+    out.mkdir(parents=True, exist_ok=True)
+    # Names come from the tag; Path.with_suffix would cut model names with a dot (qwen3-0.6b) at the dot.
+    path = {ext: out / f'{tag}.{ext}' for ext in ('json', 'npy', 'lock')}
+    if path['json'].exists() and array_exists(path['npy']):
         continue
     if a.claim:
-        claim = open(path.with_suffix('.lock'), 'w')  # released when this process exits or closes it
+        claim = open(path['lock'], 'w')  # released when this process exits or closes it
         try:
             fcntl.flock(claim, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             claim.close()
             continue
-        if path.with_suffix('.json').exists() and path.with_suffix('.npy').exists():
+        if path['json'].exists() and array_exists(path['npy']):
             claim.close()
             continue
     print('start', tag, flush=True)
@@ -83,8 +86,8 @@ for i, (seed, lang) in enumerate(runs):
     assert len(hist) == len(fut) == a.n, f'{lang} seed {seed}: only {len(hist)} H / {len(fut)} F'
     assert not fixed or all(len(ids) == 48 for ids in hist + fut)
     M, topk = extended_logit_matrix(lm, hist, fut, 50, max_chunk=a.max_chunk, chunk_tokens=a.chunk_tokens)
-    np.save(path.with_suffix('.npy'), M)
-    path.with_suffix('.json').write_text(json.dumps(dict(
+    save_array(path['npy'], M)
+    path['json'].write_text(json.dumps(dict(
         model=a.model, source='wikipedia', lang=lang, seed=seed, tag=tag,
         n_hist=a.n, n_fut=a.n, k=50, dtype='bfloat16',
         **(dict(fixed_tokens=48) if fixed else dict(units='tokens', l_min=a.l_min, l_max=48,

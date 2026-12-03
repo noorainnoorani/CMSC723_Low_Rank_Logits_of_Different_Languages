@@ -1,9 +1,9 @@
 subset,n_languages,predictor,spearman,p_unadjusted
-all,23,byte_fragment_share,0.6798418972332015,0.00035894410640334234
-all,23,effective_token_types,-0.7658102766798419,2.053163630506714e-05
-without ja/zh/ko,20,byte_fragment_share,0.8451127819548873,2.7376438111929376e-06
-without ja/zh/ko,20,effective_token_types,-0.8225563909774435,8.52918327170349e-06
+all,23,byte_fragment_share,0.6798418972332015,0.0003589441064033426
+all,23,effective_token_types,-0.7658102766798419,2.053163630506718e-05
+without ja/zh/ko,20,byte_fragment_share,0.8451127819548873,2.7376438111929385e-06
+without ja/zh/ko,20,effective_token_types,-0.8225563909774435,8.529183271703499e-06
 eight heavily fragmented scripts,8,byte_fragment_share,0.261904761904762,0.530922861565801
 eight heavily fragmented scripts,8,effective_token_types,-0.30952380952380953,0.4556448907375822
-other fifteen languages,15,byte_fragment_share,-0.04642857142857142,0.8694915255450946
-other fifteen languages,15,effective_token_types,-0.2571428571428571,0.35486036365060913
+other fifteen languages,15,byte_fragment_share,-0.04642857142857142,0.8694915255450948
+other fifteen languages,15,effective_token_types,-0.2571428571428571,0.3548603636506092

@@ -19,6 +19,7 @@ import time
 import numpy as np
 import torch
 
+from lrm.arrays import array_exists, load_array, save_array
 from lrm.checkpoint import MatrixCheckpoint, atomic_json, spectral_summary
 from lrm.config import DATA_DIR, ROOT
 from lrm.matrix import _length_batches, future_topk
@@ -122,7 +123,7 @@ def fill_block(args, lm, manifest, topk, signature, a, b, target, stop):
         atomic_json(directory / f"n{target}.done.json", record)
         return record
     finally:
-        ck.save(force=True)
+        ck.close()
 
 
 class LeadingMatrix:
@@ -134,7 +135,7 @@ class LeadingMatrix:
             state = json.loads((directory / "progress.json").read_text())
             if min(state["done_futures"][:min(b, n) - a]) < n:
                 raise ValueError("Requested submatrix has incomplete rows")
-            matrix = np.load(directory / "matrix.partial.npy", mmap_mode="r")
+            matrix = load_array(directory / "matrix.partial.npy", mmap_mode="r")
             self.parts.append(matrix[:min(b, n) - a, :n * k])
 
     def __getitem__(self, index):
@@ -179,15 +180,10 @@ def run(args, manifest, config):
         lm = LM(args.model, dtype=torch.bfloat16, model_path=args.model_path)
         with locked(args.out / "topk.lock", blocking=True):
             path = args.out / "topk.npy"
-            if not path.exists():
+            if not array_exists(path):
                 topk = future_topk(lm, manifest["fut_ids"], args.k).numpy()
-                tmp = path.with_suffix(".tmp")
-                with tmp.open("wb") as f:
-                    np.save(f, topk)
-                    f.flush()
-                    os.fsync(f.fileno())
-                os.replace(tmp, path)
-        topk_array = np.load(path)
+                save_array(path, topk)
+        topk_array = load_array(path)
         signature = hashlib.sha256(json.dumps(config, sort_keys=True).encode() + topk_array.tobytes()).hexdigest()
         topk = torch.as_tensor(topk_array, device=lm.device)
         ledger = dict(worker=args.worker, pid=os.getpid(), pairs=0, seconds=0., blocks=0,
@@ -288,7 +284,7 @@ def main():
         completed = max([0] + [n for n in args.stages if stage_complete(
             args.out, n, args.max_n, args.block_rows)])
         signature = hashlib.sha256(json.dumps(config, sort_keys=True).encode()
-                                   + np.load(args.out / "topk.npy").tobytes()).hexdigest()
+                                   + load_array(args.out / "topk.npy").tobytes()).hexdigest()
         analyze_ready(args, completed, signature, [False], device=args.analysis_device)
         subprocess.run([sys.executable, str(ROOT / "scripts/report/plot_wikipedia_scaling.py"),
                         "--out", str(args.out)], check=True)

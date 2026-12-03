@@ -29,9 +29,12 @@ SEEDS_DIR = ROOT / "results" / "seed_variability"
 DATASETS = {
     "OLMo-2 1B, n=300": ["token_window_alpha_100seeds.csv", "token_window_alpha_100seeds_extra.csv"],
     "OLMo-2 7B, n=300": ["token_window_alpha_7b_10seeds.csv", "token_window_alpha_7b_10seeds_extra.csv"],
+    "OLMo-2 1B, n=2000": ["token_window_alpha_n2000.csv"],
 }
-RANKING_PAIRS = [("OLMo-2 1B, n=300", "OLMo-2 7B, n=300")]
-# n=2000 currently has incomplete seed coverage; keep inference scoped to n=300.
+RANKING_PAIRS = [("OLMo-2 1B, n=300", "OLMo-2 7B, n=300"),
+                 ("OLMo-2 1B, n=300", "OLMo-2 1B, n=2000")]
+# n=2000 has ten seeds for 20 languages; comparisons use only shared languages.
+# am, lo and zu remain in n=300 and have no n=2000 estimates.
 LEVEL = 0.05          # family-wise error rate for the pairwise tests
 BOOTSTRAP = 2000      # resamples for the ranking-stability interval
 RNG = np.random.default_rng(0)
@@ -214,7 +217,7 @@ def main():
              "**Scope.** Seeds resample histories and futures only; the model, tokenizer, matrix size and fit are fixed. "
              "Significance here means a difference is larger than sampling noise for this model and n; "
              "it does not show that the difference generalizes to other models or to larger n. "
-             "Here n=300 denotes histories and futures per matrix, not 300 independent observations: "
+             "Here n denotes histories and futures per matrix, not the number of independent observations: "
              "each fitted seed-level α is one observation. The current alpha column is used, never alpha_legacy. "
              "Cross-language tests treat separately sampled language corpora as independent; identical seed "
              "numbers do not identify translated or paired texts. Results are conditional on the fixed cached corpora. "

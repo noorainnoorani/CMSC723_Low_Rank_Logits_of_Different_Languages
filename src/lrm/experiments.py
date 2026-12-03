@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from .arrays import array_exists, save_array
 from .config import CONFIG, MATRIX_DIR
 from .data import polymath_histories_futures, wikipedia_histories_futures, wikipedia_token_histories_futures
 from .matrix import extended_logit_matrix
@@ -55,7 +56,7 @@ def build(model, lang, lm=None, chunk_tokens=6000, max_chunk=64, out=MATRIX_DIR,
     out.mkdir(parents=True, exist_ok=True)
     s, tag = settings(model, lang, out=out, **kwargs)
     # Skip expensive inference when a matrix for the same settings already exists.
-    if (out / f"{tag}.npy").exists():
+    if array_exists(out / f"{tag}.npy"):
         print("exists", tag)
         return tag
     torch.backends.cuda.matmul.allow_tf32 = False
@@ -64,7 +65,7 @@ def build(model, lang, lm=None, chunk_tokens=6000, max_chunk=64, out=MATRIX_DIR,
     t0 = time.time()
     M, topk = extended_logit_matrix(lm, hist_ids, fut_ids, s["k"], max_chunk=max_chunk, chunk_tokens=chunk_tokens)
     elapsed = time.time() - t0
-    np.save(out / f"{tag}.npy", M)
+    save_array(out / f"{tag}.npz", M)
     # Save settings, sample lengths, and column token IDs for later analysis.
     meta = dict(s, tag=tag, seconds=elapsed, vocab_size=lm.vocab_size,
                 hist_tokens=[len(h) for h in hist_ids], fut_tokens=[len(f) for f in fut_ids],
@@ -114,7 +115,7 @@ def run_stages(stages=STAGES, dtype="float32", chunk_tokens=6000, out=MATRIX_DIR
             lm = None
             for r in (r for r in runs if r["model"] == model):
                 tag = settings(**r, dtype=dtype, out=out)[1]
-                if (Path(out) / f"{tag}.npy").exists():
+                if array_exists(Path(out) / f"{tag}.npy"):
                     print("exists", tag)
                     continue
                 lm = lm or LM(model, dtype=getattr(torch, dtype))  # load only if something is missing

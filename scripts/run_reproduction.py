@@ -24,6 +24,7 @@ import numpy as np
 import torch
 
 from lrm import reproduction as R
+from lrm.arrays import load_array, save_array
 from lrm.checkpoint import MatrixCheckpoint, atomic_json
 from lrm.matrix import _length_batches
 from lrm.model import LM
@@ -103,8 +104,8 @@ def load(model, args, samples):
                 v, ix = L.topk(args.k, dim=-1)  # descending probability
                 for row, i in enumerate(b):
                     topk[i], vals[i] = ix[row].cpu().numpy(), v[row].cpu().numpy()
-            np.save(d / "topk.npy", np.stack(topk))
-            np.save(d / "topk_vals.npy", np.stack(vals).astype(np.float32))
+            save_array(d / "topk.npy", np.stack(topk))
+            save_array(d / "topk_vals.npy", np.stack(vals).astype(np.float32))
             atomic_json(d / "run.json", dict(
                 model=model, repo=repo, revision=revision, commit=commit,
                 dtype=str(dtype).removeprefix("torch."), precision=args.precision,
@@ -116,12 +117,12 @@ def load(model, args, samples):
                 hist_tokens=[len(h) for h in lm.hist], fut_tokens=[len(f) for f in lm.fut],
                 created_at=datetime.now(timezone.utc).isoformat()))
     meta = json.loads((d / "run.json").read_text())
-    lm.topk = torch.from_numpy(np.load(d / "topk.npy")).to(lm.device)
+    lm.topk = torch.from_numpy(load_array(d / "topk.npy")).to(lm.device)
     signature_meta = {k: meta[k] for k in ("repo", "revision", "commit", "samples_sha256", "k")}
     if args.precision != "bf16":  # Keep signatures of existing HPC runs unchanged.
         signature_meta["precision"] = args.precision
     lm.signature = hashlib.sha256(json.dumps(signature_meta,
-                                             sort_keys=True).encode() + np.load(d / "topk.npy").tobytes()).hexdigest()
+                                             sort_keys=True).encode() + load_array(d / "topk.npy").tobytes()).hexdigest()
     lm.meta = meta
     return lm
 
@@ -184,7 +185,7 @@ def fill_block(lm, a, b, args, stop):
                                           finished_at=datetime.now(timezone.utc).isoformat()))
         return True
     finally:
-        ck.save(force=True)
+        ck.close()
 
 
 def block_done(model, a, b):

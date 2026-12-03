@@ -197,7 +197,11 @@ bf16 (1,800 additional matrices). Both histories and futures are exactly 48 toke
 the original 12–48-token windows. Its raw-α distributions and sample SDs are reported at
 the end of [REPORT.md](REPORT.md#supplement-300-sampling-seeds-with-fixed-48-token-spans).
 Further checks use the 12–48-token windows at n=300 in 13 languages: seeds 0–99 for OLMo-2 1B
-(1,300 matrices) and seeds 0–9 for OLMo-2 7B (130 matrices). These are sampling seeds with a fixed checkpoint, not training seeds. No new subsampling
+(1,300 matrices) and seeds 0–9 for OLMo-2 7B (130 matrices). These are sampling seeds with a fixed checkpoint, not training seeds.
+The same 12–48-token windows at n=2000 use seeds 0–9 for OLMo-2 1B in 20 languages (200 matrices). Lao, Amharic,
+and Zulu are excluded there: each window takes one article of at least 400 characters, so n=2000 needs 4,000 such
+articles, and these Wikipedias have 2,368 (lo), 3,290 (am), and 1,893 (zu). Using every article would also leave
+the seeds with nearly the same article set. All three are included in the n=300 checks. No new subsampling
 uncertainty is attached to the 58 n=2000 matrices. Pilot SDs are mapped to matching run tags,
 not transferred to other sizes or checkpoints; see
 [report_figs.py](../scripts/report/report_figs.py).

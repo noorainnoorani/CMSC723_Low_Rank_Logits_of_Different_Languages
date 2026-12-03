@@ -21,6 +21,7 @@ from pathlib import Path
 
 import torch
 
+from lrm.arrays import array_exists, remove_array
 from lrm.config import CONFIG, MATRIX_DIR, ROOT
 from lrm.experiments import build, settings
 from lrm.model import LM
@@ -79,7 +80,7 @@ out = Path(a.out)
 lm = None
 for r in scale_runs():
     tag = settings(**r, out=out)[1]
-    done, locked = (out / f"{tag}.npy").exists(), (LOCKS / f"{tag}.lock").exists()
+    done, locked = array_exists(out / f"{tag}.npy"), (LOCKS / f"{tag}.lock").exists()
     if a.list:
         print(f"{'done' if done else 'claimed' if locked else 'todo':8s} {tag}")
         continue
@@ -105,7 +106,7 @@ for r in scale_runs():
         print(f"[worker {a.worker}] FAILED {tag} (lock kept)", flush=True)
     except BaseException:  # stopped: drop a half-written matrix and release the run
         if not (out / f"{tag}.json").exists():
-            (out / f"{tag}.npy").unlink(missing_ok=True)
+            remove_array(out / f"{tag}.npy")
             (LOCKS / f"{tag}.lock").unlink(missing_ok=True)
         print(f"[worker {a.worker}] stopped, released {tag}", flush=True)
         raise

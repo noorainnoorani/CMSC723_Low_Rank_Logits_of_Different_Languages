@@ -6,6 +6,7 @@ The legacy fit reproduces the previously stored numbers exactly; those are kept 
 """
 import copy, json
 import numpy as np
+from lrm.arrays import load_array
 from lrm.analysis import downsized, fit_power_law, normalized_sv
 from lrm.config import PRECISION_DIR
 from lrm.runs import load_runs
@@ -19,7 +20,7 @@ runs = {m["lang"]: (m, p) for m, p in load_runs()
         and m["n_hist"] == 300 and m.get("dtype", "float32") == "bfloat16"}
 for lang in notes["alpha_vs_n"]:
     meta, npy = runs[lang]
-    M = np.load(npy)
+    M = load_array(npy)
     nh, nf, k = M.shape[0], meta["n_fut"], meta["k"]
     for f in (16, 8, 4, 2, 1):
         sub = downsized(M, nf, k, f)

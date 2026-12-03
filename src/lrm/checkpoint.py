@@ -12,6 +12,9 @@ from pathlib import Path
 
 import numpy as np
 
+from .array_store import array_lock, compress_npy
+from .arrays import array_exists, discard_archive, materialize_array, save_array
+
 
 def atomic_json(path, value):
     path = Path(path)
@@ -39,35 +42,52 @@ class MatrixCheckpoint:
         self.directory.mkdir(parents=True, exist_ok=True)
         self.path = self.directory / "matrix.partial.npy"
         self.progress_path = self.directory / "progress.json"
-        self.shape = tuple(shape)  # histories, futures, tokens per future
-        self.signature = signature
-        self.interval = interval
-        self.last_save = time.monotonic()
-        self.started = time.monotonic()
-        self.previous_seconds = 0
-        # Track the number of consecutively saved futures from the start of each history row.
-        self.filled = np.zeros(self.shape[0], dtype=np.int64)
-        if self.progress_path.exists():
-            state = json.loads(self.progress_path.read_text())
-            if state["shape"] != list(self.shape) or state["signature"] != signature:
-                raise ValueError("Checkpoint settings/input signature do not match")
-            self.filled[:] = state["done_futures"]
-            if np.any(self.filled < 0) or np.any(self.filled > self.shape[1]):
-                raise ValueError("Invalid saved progress")
-            self.previous_seconds = state["active_seconds"]
-            if not self.path.exists():
-                raise ValueError("Progress exists but matrix data is missing")
-        flat_shape = (self.shape[0], self.shape[1] * self.shape[2])
-        if self.path.exists():
-            self.storage = np.lib.format.open_memmap(self.path, mode="r+")
-            if self.storage.shape != flat_shape or self.storage.dtype != np.float32:
-                raise ValueError("Checkpoint matrix shape/dtype do not match")
-        else:
-            self.storage = np.lib.format.open_memmap(
-                self.path, mode="w+", dtype=np.float32, shape=flat_shape)
-        self.matrix = self.storage.reshape(self.shape)
-        self.dirty = True
-        self.save(force=True)
+        self._closed = False
+        self._lease = array_lock(self.path, blocking=False)
+        self._lease.__enter__()
+        self.storage = None
+        self.matrix = None
+        try:
+            self.shape = tuple(shape)  # histories, futures, tokens per future
+            self.signature = signature
+            self.interval = interval
+            self.last_save = time.monotonic()
+            self.started = time.monotonic()
+            self.previous_seconds = 0
+            # Track the number of consecutively saved futures from the start of each history row.
+            self.filled = np.zeros(self.shape[0], dtype=np.int64)
+            if self.progress_path.exists():
+                state = json.loads(self.progress_path.read_text())
+                if state["shape"] != list(self.shape) or state["signature"] != signature:
+                    raise ValueError("Checkpoint settings/input signature do not match")
+                self.filled[:] = state["done_futures"]
+                if np.any(self.filled < 0) or np.any(self.filled > self.shape[1]):
+                    raise ValueError("Invalid saved progress")
+                self.previous_seconds = state["active_seconds"]
+                if not array_exists(self.path):
+                    raise ValueError("Progress exists but matrix data is missing")
+            flat_shape = (self.shape[0], self.shape[1] * self.shape[2])
+            materialize_array(self.path, lock_held=True)
+            if self.path.exists():
+                self.storage = np.lib.format.open_memmap(self.path, mode="r+")
+                if self.storage.shape != flat_shape or self.storage.dtype != np.float32:
+                    raise ValueError("Checkpoint matrix shape/dtype do not match")
+            else:
+                self.storage = np.lib.format.open_memmap(
+                    self.path, mode="w+", dtype=np.float32, shape=flat_shape)
+            self.matrix = self.storage.reshape(self.shape)
+            # A stale compressed sibling must never be used with newer progress.
+            discard_archive(self.path)
+            self.dirty = True
+            self.save(force=True)
+        except BaseException:
+            self.matrix = None
+            if self.storage is not None:
+                self.storage._mmap.close()
+                self.storage = None
+            self._closed = True
+            self._lease.__exit__(None, None, None)
+            raise
 
     @property
     def pairs(self):
@@ -77,6 +97,8 @@ class MatrixCheckpoint:
         return bool(np.all(self.filled[:n] >= n))
 
     def write_row(self, history, start, values):
+        if self._closed:
+            raise ValueError("Checkpoint is closed")
         values = np.asarray(values, dtype=np.float32)
         end = start + len(values)
         if start != self.filled[history] or end > self.shape[1]:
@@ -89,6 +111,8 @@ class MatrixCheckpoint:
         return self.save()
 
     def save(self, force=False):
+        if self._closed:
+            raise ValueError("Checkpoint is closed")
         now = time.monotonic()
         if not self.dirty or (not force and now - self.last_save < self.interval):
             return False
@@ -107,26 +131,39 @@ class MatrixCheckpoint:
 
     def snapshot(self, path, n):
         """Publish only a fully computed square; partial copies stay .tmp files."""
+        if self._closed:
+            raise ValueError("Checkpoint is closed")
         if not self.complete(n):
             raise ValueError("Cannot publish an incomplete milestone")
         self.save(force=True)
-        path = Path(path)
-        tmp = path.with_name(path.name + ".tmp")
-        if n == self.shape[0] == self.shape[1]:
-            tmp.unlink(missing_ok=True)
-            os.link(self.path, tmp)  # immutable full result, no second 20-GB copy
-        else:
-            dest = np.lib.format.open_memmap(
-                tmp, mode="w+", dtype=np.float32, shape=(n, n * self.shape[2]))
-            for start in range(0, n, 32):
-                end = min(start + 32, n)
-                dest[start:end] = self.matrix[start:end, :n].reshape(end - start, -1)
-            dest.flush()
-            del dest
-        with tmp.open("rb") as f:
-            os.fsync(f.fileno())
-        os.replace(tmp, path)
-        sync_directory(path.parent)
+        return save_array(path, self.matrix[:n, :n].reshape(n, n * self.shape[2]))
+
+    def close(self, compress=True):
+        """Commit and close the writable mmap; archive idle checkpoints."""
+        if self._closed:
+            return
+        try:
+            self.save(force=True)  # BackgroundCheckpoint joins pending commits here.
+            self.matrix = None
+            self.storage._mmap.close()
+            self.storage = None
+            if compress:
+                compress_npy(self.path, lock_held=True)
+        finally:
+            self.matrix = None
+            if self.storage is not None:
+                self.storage._mmap.close()
+                self.storage = None
+            self._closed = True
+            self._lease.__exit__(None, None, None)
+
+    def __del__(self):
+        # No implicit commits: uncommitted cells must be recomputed after an
+        # abrupt exit. Explicit close() is used by inference workers.
+        lease = getattr(self, '_lease', None)
+        if lease is not None and not getattr(self, '_closed', True):
+            self._closed = True
+            lease.__exit__(None, None, None)
 
 
 def spectral_summary(matrix, device="cuda", block_columns=4096):
