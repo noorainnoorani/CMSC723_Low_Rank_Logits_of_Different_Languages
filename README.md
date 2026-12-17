@@ -20,9 +20,7 @@ per (future $f$, token $z$). Here $z$ ranges over the $k$ most likely next token
 The entries are mean-centered logits:
 
 $$
-L[z \mid h \circ f]
-= \log P(z \mid h \circ f)
-- \frac{1}{|V|} \sum_{z' \in V} \log P(z' \mid h \circ f)
+L[z \mid h \circ f] = \log P(z \mid h \circ f) - \frac{1}{|V|} \sum_{z' \in V} \log P(z' \mid h \circ f)
 $$
 
 Here $V$ is the model's vocabulary.
