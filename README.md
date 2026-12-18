@@ -1,10 +1,10 @@
 # Low-Rank Logits Across Languages
 
-CMSC 723 project. Does the low-rank structure of LLM logit matrices (Golowich, Liu & Shetty, 2025,
+UMD CMSC 723 project. Does the low-rank structure of LLM logit matrices (Golowich, Liu & Shetty, 2025,
 [arXiv:2510.24966](https://arxiv.org/abs/2510.24966)) differ between languages, and is it stronger
 for low-resource languages?
 
-[Proposal](proposal.pdf) · [Report](report/REPORT.md) · [Slides](report/presentation.pdf)
+[Proposal](proposal.pdf) · [Final report](final_report.pdf) · [Slides](report/presentation.pdf)
 
 ## What is computed
 
@@ -112,3 +112,35 @@ The experiment grid (models, languages, n, k, seeds) lives in `configs/experimen
 | [`src/lrm/`](src/lrm/) | Sampling, matrix construction and analysis |
 | [`scripts/`](scripts/README.md) | Experiment, measurement and report commands |
 | [`results/`](results/README.md) | Committed metadata, spectral summaries, tables and figures |
+
+## Final report figures
+
+The final report uses the saved five-seed medians in `results/tables/tokenization.csv`.
+To regenerate Figures 6 and 7 without model inference:
+
+```bash
+uv run python scripts/report/fig_resources_trained_alpha.py
+uv run python scripts/report/fig_tokenization_step0.py
+```
+
+The PDF and PNG files are written to `results/figures/`. Figure 6 shows trained α
+against Common Crawl share. Figure 7 places the trained/step-0 comparison above
+byte fragmentation.
+
+## Matrix storage
+
+`results/summary_cache/` contains committed singular values and other SVD summaries
+per run, so spectra and fits can be reused without the raw matrices.
+
+To preview or resume conversion of existing arrays on node-c:
+
+```bash
+python3 scripts/compress_matrices.py results
+python3 scripts/compress_matrices.py results --apply --workers 8
+```
+
+Each archive contains the original NPY bytes as `array.npy`. The converter reads
+them back, verifies SHA-256 and fsyncs the verification journal before deleting
+the unchanged source. Existing conflicting archives and active writer locks
+leave the source untouched. Progress is recorded under `logs/npz-conversion/`;
+rerunning the same command processes only remaining NPY files.

@@ -94,20 +94,20 @@ corr = pd.DataFrame(corr)
 corr.to_csv(TABLES / "tokenization_correlations.csv", index=False)
 print(corr[corr.languages == "all"].round(3).to_string(index=False))
 
-fig, (top, ax) = plt.subplots(2, 1, figsize=(10, 5.6), sharex=True, gridspec_kw=dict(height_ratios=[1, 2.6]))
+fig, (ax, bottom) = plt.subplots(2, 1, figsize=(10, 5.6), sharex=True, gridspec_kw=dict(height_ratios=[2.6, 1]))
 x = np.arange(len(table))
-top.bar(x, 100 * table.byte_fragment_share, color=MUTED, width=0.6)
-top.set_ylabel("byte fragments (%)"); top.set_ylim(0, 100)
+bottom.bar(x, 100 * table.byte_fragment_share, color=MUTED, width=0.6)
+bottom.set_ylabel("byte fragments (%)"); bottom.set_ylim(0, 100)
 counts = table.filter(like="_count").to_numpy().astype(int)
 per = f"{counts.min()}" if counts.min() == counts.max() else f"{counts.min()}–{counts.max()}"
-top.set_title(f"OLMo-2 1B, 12–48-token windows, n=300: median of {per} sampling seeds (bars: min–max)", fontsize=10)
+ax.set_title(f"OLMo-2 1B, 12–48-token windows, n=300: median of {per} sampling seeds (bars: min–max)", fontsize=10)
 for ck, marker, color, dx in [("trained", "o", INK, 0.12), ("step0", "s", MUTED, -0.12)]:
     med = table[f"{ck}_median"]
     err = [med - table[f"{ck}_min"], table[f"{ck}_max"] - med]
     ax.errorbar(x + dx, med, yerr=err, fmt=marker, color=color, capsize=2, lw=1.2,
                 label="step 0" if ck == "step0" else "trained")
 ax.set_ylabel("power-law exponent α"); ax.legend(frameon=False, loc="lower right")
-ax.set_xticks(x, [f"{l}\n{'(main)' if g else ''}" for l, g in zip(table.index, table.in_grid)])
+bottom.set_xticks(x, [f"{l}\n{'(main)' if g else ''}" for l, g in zip(table.index, table.in_grid)])
 fig.tight_layout()
 MAIN_FIGS.mkdir(parents=True, exist_ok=True)
 fig.savefig(MAIN_FIGS / "fig5_tokenization.png", dpi=150)
